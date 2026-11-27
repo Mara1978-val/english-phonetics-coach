@@ -10,7 +10,8 @@ function check(condition, message) {
 }
 
 check(levels.length >= 12, `Se esperaban al menos 12 niveles; hay ${levels.length}.`);
-check(lessons.length >= 56, `Se esperaban al menos 56 lecciones; hay ${lessons.length}.`);
+check(lessons.length >= 70, `Se esperaban al menos 70 lecciones; hay ${lessons.length}.`);
+check(lessons.filter(lesson => lesson.video).length >= 10, 'Faltan lecciones creadas a partir de vídeos.');
 check(tiers.length === 3, `Se esperaban 3 niveles de ruta; hay ${tiers.length}.`);
 
 const tierIds = new Set(tiers.map(tier => tier.id));
@@ -27,6 +28,7 @@ for (const level of levels) {
 }
 
 const lessonIdsSet = new Set();
+const videoById = new Map(videos.map(video => [video.id, video]));
 let practiceCount = 0;
 for (const lesson of lessons) {
   const prefix = `Lección ${lesson.id}`;
@@ -40,6 +42,10 @@ for (const lesson of lessons) {
   check(lesson.rule?.trim(), `${prefix}: falta regla.`);
   check(Array.isArray(lesson.notes) && lesson.notes.length > 0, `${prefix}: faltan notas.`);
   check(Array.isArray(lesson.practice) && lesson.practice.length >= 4, `${prefix}: necesita al menos 4 prácticas.`);
+  if (lesson.video) {
+    check(videoById.has(lesson.video), `${prefix}: el vídeo "${lesson.video}" no existe.`);
+    check(videoById.get(lesson.video)?.lesson === lesson.id, `${prefix}: el vídeo "${lesson.video}" no apunta a esta lección.`);
+  }
   for (const [index, item] of (lesson.practice || []).entries()) {
     practiceCount += 1;
     check(item.text?.trim(), `${prefix}: práctica ${index + 1} sin texto.`);
@@ -50,11 +56,11 @@ for (const lesson of lessons) {
   }
 }
 
-check(practiceCount >= 310, `Se esperaban al menos 310 prácticas; hay ${practiceCount}.`);
+check(practiceCount >= 380, `Se esperaban al menos 380 prácticas; hay ${practiceCount}.`);
 assert.deepEqual(new Set(lessonIds).size, lessonIds.length, 'lessonIds contiene duplicados.');
 
 const rulesByTier = new Map(tiers.map(tier => [tier.id, pronunciationRules.filter(rule => rule.tier === tier.id)]));
-check(pronunciationRules.length >= 30, `Se esperaban al menos 30 reglas; hay ${pronunciationRules.length}.`);
+check(pronunciationRules.length >= 50, `Se esperaban al menos 50 reglas; hay ${pronunciationRules.length}.`);
 for (const tier of tiers) {
   check((rulesByTier.get(tier.id) || []).length >= 8, `El nivel ${tier.id} necesita al menos 8 reglas.`);
 }

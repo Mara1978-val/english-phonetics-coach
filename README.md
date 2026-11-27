@@ -16,7 +16,8 @@ Está pensada para hablantes de español y no necesita backend, base de datos ni
 - **Progreso guardado en el navegador** (sin cuenta ni servidor).
 - **Mapa de sonidos** como referencia rápida.
 - **31 vídeos recomendados y verificados** de YouTube (incluido el de Marcus Carter de la tabla fonética), organizados por nivel y enlazados con la lección que los practica. Los vídeos se cargan solo al pulsar reproducir.
-- Total actual: **59 lecciones, 319 prácticas, 46 sonidos, 42 reglas y 31 vídeos**.
+- **11 lecciones nuevas creadas a partir de los vídeos**, con 71 prácticas de audio y corrección, y **11 reglas nuevas** derivadas de sus explicaciones.
+- Total actual: **70 lecciones, 390 prácticas, 46 sonidos, 53 reglas y 31 vídeos**.
 
 ## Cómo usarla
 
@@ -53,6 +54,26 @@ La página **Vídeos recomendados** reúne 31 vídeos revisados uno a uno (títu
 - **Avanzado (10)**: flap T (Rachel's English), habla conectada y asimilación (Emma, English with Greg, Easy English with James), elisión (Oxford Online English), acento británico (Lucy), shadowing (JForrest English).
 
 Cada tarjeta muestra el canal, una nota en español y un botón **Practicar** que abre la lección correspondiente con audio y corrección de voz. Los vídeos se incrustan desde `youtube-nocookie.com` solo cuando haces clic, y YouTube puede mostrar anuncios o sus propias cookies al reproducirlos.
+
+### Material creado a partir de los vídeos
+
+Además de enlazarlos, los vídeos se han convertido en contenido propio de la web. Estas 11 lecciones nuevas tienen práctica con audio, corrección de voz y un bloque **«El vídeo de esta lección»** que abre el vídeo de origen:
+
+| Nivel | Lección nueva | Vídeo de origen |
+| --- | --- | --- |
+| 1 | La tabla fonética de Marcus Carter | Marcus Carter |
+| 1 | Consonantes: dónde pone la boca | Hadar (consonantes IPA) |
+| 2 | El gráfico de vocales de Hadar | Hadar (vocales IPA) |
+| 2 | La schwa dentro de frases | mmmEnglish |
+| 3 | TH: la lengua entre los dientes | BBC Learning English |
+| 4 | Los tres enlaces de Oxford | Oxford Online English |
+| 5 | Formas débiles con Billie English | Billie English |
+| 6 | Tono de preguntas y listas | Pronunciation with Emma |
+| 10 | Asimilación con Y y nasales | Pronunciation with Emma |
+| 10 | Elisión de H, T y D | Oxford Online English |
+| 11 | Rutina de shadowing con JForrest | JForrest English |
+
+También se añadieron 11 reglas a la página **Reglas de pronunciación**, una por cada tema desarrollado a partir de los vídeos.
 
 | Nivel | Tema |
 | --- | --- |
@@ -109,7 +130,8 @@ english-phonetics-coach/
 │   ├── foundation.js     # niveles 0–2
 │   ├── structure.js      # niveles 3–5
 │   ├── speaking.js       # niveles 6–9
-│   └── native.js         # niveles 10–11
+│   ├── native.js         # niveles 10–11
+│   └── videoLab.js       # 11 lecciones creadas desde los vídeos
 ├── tests/validate.mjs    # validación de contenidos
 └── .github/workflows/pages.yml
 ```

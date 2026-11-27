@@ -236,6 +236,7 @@ function renderLesson() {
   const next = lessons[index + 1];
   const level = levels.find(item => item.id === lesson.level);
   const doneCount = lesson.practice.filter((_, i) => isDone(lesson, i)).length;
+  const sourceVideo = lesson.video ? videos.find(item => item.id === lesson.video) : null;
 
   app.innerHTML = `
     <article class="lesson">
@@ -261,6 +262,19 @@ function renderLesson() {
       </section>
 
       ${lesson.notes.length ? `<section class="note-box"><h2>Cómo aplicarlo</h2><ul>${lesson.notes.map(note => `<li>${escapeHTML(note)}</li>`).join('')}</ul></section>` : ''}
+
+      ${sourceVideo ? `
+      <section class="card video-source">
+        <h2>El vídeo de esta lección</h2>
+        <p class="small muted">Material creado a partir de “${escapeHTML(sourceVideo.title)}” · ${escapeHTML(sourceVideo.channel)}.</p>
+        <button class="video-thumb video-thumb-inline" type="button"
+                data-video-play="${escapeHTML(sourceVideo.id)}"
+                data-video-title="${escapeHTML(sourceVideo.title)}"
+                aria-label="Reproducir vídeo de esta lección">
+          <img src="https://i.ytimg.com/vi/${encodeURIComponent(sourceVideo.id)}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+          <span class="play-badge" aria-hidden="true">▶ Ver vídeo</span>
+        </button>
+      </section>` : ''}
 
       <section class="card" aria-labelledby="audio-title">
         <h2 id="audio-title">Audio y corrección</h2>

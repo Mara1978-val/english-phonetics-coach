@@ -281,5 +281,73 @@ export const pronunciationRules = [
     title: 'Shadowing con retraso',
     statement: 'Para automatizar todas las reglas, repite 0,5–1 segundo detrás del modelo: copia ritmo primero y sonido después.',
     examples: [p('I’ll get back to you soon.', '/aɪl ɡet ˈbæk tə juː suːn/', 'bloques cortos.'), p('That’s exactly what I meant.', '/ðæts ɪɡˈzæktli wɑːt aɪ ˈment/', 'núcleo claro.')]
+  },
+
+  // ————— REGLAS CREADAS A PARTIR DE LOS VÍDEOS —————
+  {
+    tier: 'basico',
+    title: 'Un símbolo IPA, un sonido',
+    statement: 'El símbolo IPA no depende de la letra: /ʃ/ es siempre el sonido de “ship”, escrito sh, ti o ci. Aprende la foto del sonido, no la letra.',
+    examples: [p('ship', '/ʃɪp/', 'sh = /ʃ/.'), p('nation', '/ˈneɪʃən/', 'ti también = /ʃ/.')]
+  },
+  {
+    tier: 'basico',
+    title: 'Consonantes: dónde y cómo',
+    statement: 'Cada consonante se define por el lugar de la boca y por si vibra o no: labios (/p b m/), punta de la lengua (/t d n/), entre dientes (/θ ð/) y palacio (/ʃ ʒ tʃ dʒ/).',
+    examples: [p('thin', '/θɪn/', 'lengua entre dientes, sin vibrar.'), p('then', '/ðen/', 'mismo sitio, con vibración.')]
+  },
+  {
+    tier: 'basico',
+    title: 'El gráfico de vocales',
+    statement: 'Las vocales tensas (/iː/, /uː/) son largas y la boca se mueve; las relajadas (/ɪ/, /ʊ/) son cortas y la boca descansa. Los diptongos viajan de un punto a otro.',
+    examples: [p('see', '/siː/', 'tensa y larga.'), p('sit', '/sɪt/', 'relajada y corta.')]
+  },
+  {
+    tier: 'basico',
+    title: 'La schwa en la frase',
+    statement: 'La schwa /ə/ es la vocal de las sílabas sin acento, corta y sin fuerza. Aparece tanto dentro de palabras como en las palabras pequeñas de una frase.',
+    examples: [p('about', '/əˈbaʊt/', 'primera sílaba reducida.'), p('a cup of tea', '/ə ˈkʌp əv ˈtiː/', 'dos schwas seguidas.')]
+  },
+  {
+    tier: 'basico',
+    title: 'TH: dos sonidos nuevos',
+    statement: '/θ/ y /ð/ se hacen con la punta de la lengua entre los dientes. El primero es sordo y el segundo sonoro; sustituirlos por /t/ o /d/ cambia la palabra.',
+    examples: [p('think', '/θɪŋk/', 'sin vibración.'), p('this', '/ðɪs/', 'con vibración.')]
+  },
+  {
+    tier: 'medio',
+    title: 'Los tres enlaces',
+    statement: 'Consonante + vocal se pega; consonante + consonante se suaviza; vocal + vocal necesita un puente /j/, /w/ o /r/. Las palabras suenan unidas, no separadas.',
+    examples: [p('turn off', '/tɜːr nɔːf/', 'la /n/ pasa a “off”.'), p('go on', '/ɡoʊ wɔːn/', 'puente /w/ entre vocales.')]
+  },
+  {
+    tier: 'medio',
+    title: 'Forma débil de palabras gramaticales',
+    statement: 'Las palabras que ayudan (can, have, for, you, do) tienen forma fuerte y forma débil. Si no son el foco de la frase, se acortan y suelen usar schwa.',
+    examples: [p('I can go', '/aɪ kən ɡoʊ/', '“can” débil.'), p('I CAN go', '/aɪ kæn ɡoʊ/', '“can” fuerte: es el foco.')]
+  },
+  {
+    tier: 'medio',
+    title: 'Tono: sube o baja',
+    statement: 'La voz baja en afirmaciones y preguntas con WH; suele subir en preguntas de sí/no. En una lista, sube en cada elemento y baja en el último.',
+    examples: [p('Are you ready?', '/ɑːr jə ˈredi/', 'subida final.'), p('Where do you live?', '/wer də jə ˈlɪv/', 'bajada final.')]
+  },
+  {
+    tier: 'avanzado',
+    title: 'Asimilación con Y y nasal',
+    statement: 'En habla rápida, /t/ + /j/ se vuelve /tʃ/ y /d/ + /j/ se vuelve /dʒ/. La /n/ también se adapta a la consonante que viene después.',
+    examples: [p('don’t you', '/ˈdoʊntʃə/', 'T + Y → /tʃ/.'), p('in case', '/ɪm keɪs/', 'N → /m/ antes de /k/.')]
+  },
+  {
+    tier: 'avanzado',
+    title: 'Elisión de H, T y D',
+    statement: 'En grupos frecuentes de habla rápida, la /h/ de los pronombres débiles y las consonantes /t/ /d/ entre consonantes tienden a desaparecer.',
+    examples: [p('give him', '/ˈɡɪv ɪm/', 'sin /h/.'), p('just do it', '/dʒʌs du ɪt/', 'sin /t/ final.')]
+  },
+  {
+    tier: 'avanzado',
+    title: 'Shadowing: copiar el todo',
+    statement: 'Repetir detrás del modelo no basta: hay que hablar casi al mismo tiempo (0,5–1 s) y copiar el todo (ritmo, pausas, fuerza y emoción), sin traducir.',
+    examples: [p('I’m on my way.', '/aɪm ɑːn maɪ weɪ/', 'frase corta para empezar.'), p('Let’s grab a coffee after work.', '/lets ɡræb ə ˈkɔːfi ˈæftər wɜːrk/', 'copia los dos bloques.')]
   }
 ];

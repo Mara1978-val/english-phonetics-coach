@@ -297,6 +297,9 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
 .video-card.tier-basico { border-top: 4px solid var(--green); }
 .video-card.tier-medio { border-top: 4px solid var(--orange); }
 .video-card.tier-avanzado { border-top: 4px solid var(--teal); }
+.video-source .video-thumb-inline, .video-source .video-frame { width: min(100%, 480px); border-radius: 12px; }
+.video-source .video-frame { aspect-ratio: 4 / 3; }
+.video-source .video-frame iframe { border-radius: 12px; }
 .phoneme {
   border: 1px solid var(--line);
   border-radius: 12px;

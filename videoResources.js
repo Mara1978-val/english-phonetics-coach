@@ -9,7 +9,7 @@ export const videos = [
     title: 'Experto en pronunciación enseña la tabla fonética. Aprende todos los sonidos de la lengua inglesa.',
     channel: 'Marcus Carter',
     tier: 'basico',
-    lesson: 'l0-sound-not-letter',
+    lesson: 'l1-video-ipa-chart',
     note: 'El vídeo que me pediste: recorre la tabla fonética inglesa sonido a sonido. Míralo una vez al principio para hacerte con el mapa y otra vez al terminar el nivel básico.'
   },
   {
@@ -33,7 +33,7 @@ export const videos = [
     title: 'American English Vowels | IPA vowel chart FREE DOWNLOAD',
     channel: "Accent's Way English with Hadar",
     tier: 'basico',
-    lesson: 'l2-schwa',
+    lesson: 'l2-video-vowel-chart',
     note: 'Gráfico de vocales completo, con la schwa explicada a partir del minuto 10. Descarga el cartel IPA que menciona y tenlo al lado.'
   },
   {
@@ -41,7 +41,7 @@ export const videos = [
     title: 'American English Consonant sounds: Learn to pronounce ANY consonant in English [IPA chart explained]',
     channel: "Accent's Way English with Hadar",
     tier: 'basico',
-    lesson: 'l3-digraphs',
+    lesson: 'l1-video-consonant-places',
     note: 'Consonantes explicadas una a una con la posición de la boca. Ideal para entender por qué una letra no siempre suena igual.'
   },
   {
@@ -49,7 +49,7 @@ export const videos = [
     title: "How do I pronounce 'th' sounds? Ask BBC Learning English",
     channel: 'BBC Learning English',
     tier: 'basico',
-    lesson: 'l1-voiced-voiceless',
+    lesson: 'l3-video-bbc-th',
     note: 'El sonido /θ/ y /ð/ de la BBC, con la lengua entre los dígitos. Repite los ejemplos con la mano delante de la boca para notar el aire.'
   },
   {
@@ -57,7 +57,7 @@ export const videos = [
     title: 'The SCHWA Sound! English Pronunciation Lesson',
     channel: 'mmmEnglish',
     tier: 'basico',
-    lesson: 'l2-schwa',
+    lesson: 'l2-video-schwa-sentences',
     note: 'La schwa /ə/ explicada paso a paso. Es el sonido más frecuente del inglés y la clave del ritmo natural.'
   },
   {
@@ -91,7 +91,7 @@ export const videos = [
     title: 'How to Link Words - Speak English Fluently - Pronunciation Lesson',
     channel: 'Oxford Online English',
     tier: 'medio',
-    lesson: 'l4-linking-cv',
+    lesson: 'l4-video-three-links',
     note: 'Las tres reglas de enlace con ejemplos lentos y rápidos. Escucha la diferencia entre palabra aislada y frase unida.'
   },
   {
@@ -123,7 +123,7 @@ export const videos = [
     title: 'What are weak forms? - Connected Speech | English Pronunciation',
     channel: 'Billie English',
     tier: 'medio',
-    lesson: 'l5-weak-forms',
+    lesson: 'l5-video-weak-forms',
     note: 'Formas débiles frente a formas fuertes, con test final. Compara con la lección “Formas débiles” de esta web.'
   },
   {
@@ -155,7 +155,7 @@ export const videos = [
     title: 'Intonation in English - Sound More Natural! (+FREE PDF)',
     channel: 'Pronunciation with Emma',
     tier: 'medio',
-    lesson: 'l6-lists-tags',
+    lesson: 'l6-video-question-tone',
     note: 'Todas las curvas de entonación: preguntas, listas y question tags. Tiene PDF de apuntes gratis.'
   },
   {
@@ -189,7 +189,7 @@ export const videos = [
     title: 'Connected Speech in English Pronunciation (COMPLETE MASTER CLASS)',
     channel: 'Pronunciation with Emma',
     tier: 'avanzado',
-    lesson: 'l10-assimilation',
+    lesson: 'l10-video-assimilation-j',
     note: 'Clase completa de habla conectada: enlace, intrusive R, asimilación con /j/ y con finales -t/-d/-n. Pasa los capítulos por la hora 0:40.'
   },
   {
@@ -197,7 +197,7 @@ export const videos = [
     title: 'Elision Pronunciation - How to Understand Fast English Speakers',
     channel: 'Oxford Online English',
     tier: 'avanzado',
-    lesson: 'l10-elision-fast',
+    lesson: 'l10-video-elision-h',
     note: 'Elisión real: sílabas y sonidos /t/ /d/ que desaparecen en habla rápida. La parte de frases (10:52) es la más útil.'
   },
   {
@@ -245,7 +245,7 @@ export const videos = [
     title: '300 English Shadowing Sentences | A1-C2 Listen & Repeat Practice',
     channel: 'JForrest English',
     tier: 'avanzado',
-    lesson: 'l11-shadowing',
+    lesson: 'l11-video-shadowing',
     note: '300 frases por niveles para shadowing. Elige el tramo de tu nivel y repite encima de la voz, no después.'
   },
   {
