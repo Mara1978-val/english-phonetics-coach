@@ -6,15 +6,16 @@ Está pensada para hablantes de español y no necesita backend, base de datos ni
 
 ## Qué incluye
 
-- **10 niveles progresivos** (del sonido inicial al párrafo natural).
+- **10 niveles progresivos** + 2 niveles avanzados (12 en total), organizados en ruta **básica, media y avanzada**.
 - **Reglas de fonética en español**: vocales cortas y largas, consonantes sordas/sonoras, schwa, diptongos, grupos consonánticos, enlaces, contracciones, ritmo y entonación.
+- **42 reglas de pronunciación** separadas en básico, medio y avanzado: asimilación, elisión, flap T, glotal, R de enlace, H débil, L oscura, nucleus, foco y más.
 - **Transcripción IPA** (aproximada al inglés general) junto a cada palabra o frase.
 - **Audio con voz del navegador** en inglés, con velocidad ajustable y voz/acentos seleccionables.
 - **Corrección automática aproximada** con reconocimiento de voz de Chrome/Edge: puntuación, palabras faltantes/sobrantes y transcripción.
 - **Grabación local** para comparar tu voz con el modelo.
 - **Progreso guardado en el navegador** (sin cuenta ni servidor).
 - **Mapa de sonidos** como referencia rápida.
-- Total inicial: **48 lecciones y 263 prácticas**.
+- Total actual: **59 lecciones, 319 prácticas y 46 sonidos**.
 
 ## Cómo usarla
 
@@ -40,6 +41,8 @@ También puedes hacer doble clic en `index.html`, pero algunos navegadores bloqu
 
 ## Ruta de aprendizaje
 
+Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación** para consultar todas las reglas organizadas por nivel.
+
 | Nivel | Tema |
 | --- | --- |
 | 0 | Escucha como un niño pequeño: sonido, sílabas y primeras frases |
@@ -52,6 +55,8 @@ También puedes hacer doble clic en `index.html`, pero algunos navegadores bloqu
 | 7 | Gramática que se oye: a/an, the, plurales, preguntas y bloques |
 | 8 | Acentos: americano, británico, variantes y habla clara |
 | 9 | Repaso: palabras mezcladas, frases, párrafo y reto final |
+| 10 | Habla conectada nativa: asimilación, elisión, flap/glotal, R, H/L |
+| 11 | Prosodia y fluidez: núcleo, foco, reducciones, shadowing |
 
 ## Cómo funciona la corrección
 
@@ -87,10 +92,12 @@ english-phonetics-coach/
 ├── app.js                # audio, reconocimiento, progreso, interfaz
 ├── curriculum.js          # índice de niveles y lecciones
 ├── phonemes.js           # mapa de sonidos IPA
+├── pronunciationRules.js # 42 reglas por nivel básico/medio/avanzado
 ├── content/
 │   ├── foundation.js     # niveles 0–2
 │   ├── structure.js      # niveles 3–5
-│   └── speaking.js       # niveles 6–9
+│   ├── speaking.js       # niveles 6–9
+│   └── native.js         # niveles 10–11
 ├── tests/validate.mjs    # validación de contenidos
 └── .github/workflows/pages.yml
 ```

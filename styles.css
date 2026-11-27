@@ -111,6 +111,22 @@ a { color: var(--navy-2); }
 }
 .sounds-button { width: 100%; font-weight: 700; }
 .sounds-button:hover, .secondary:hover, .listen:hover, .record:hover { border-color: var(--navy-2); }
+.sidebar-links { display: grid; grid-template-columns: 1fr; gap: .5rem; }
+.tier-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+.tier-tab {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--muted);
+  padding: .45rem .25rem;
+  font-size: .8rem;
+  font-weight: 750;
+}
+.tier-tab:hover { border-color: var(--navy-2); color: var(--navy); }
+.tier-tab.active { background: var(--navy); border-color: var(--navy); color: white; }
+.level-group.tier-basico .level-heading { color: var(--green); }
+.level-group.tier-medio .level-heading { color: var(--orange); }
+.level-group.tier-avanzado .level-heading { color: var(--teal); }
 .overall-progress { display: grid; gap: .4rem; font-size: .85rem; color: var(--muted); }
 progress { width: 100%; height: .65rem; accent-color: var(--teal); }
 .level-nav { display: grid; gap: .8rem; }
@@ -250,6 +266,18 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
 .command { display: block; overflow-x: auto; background: #132536; color: #e8f3f9; padding: .85rem; border-radius: 9px; white-space: pre-wrap; }
 
 .sounds-page .phoneme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .8rem; }
+.rules-page .rule-tier { margin-top: 2rem; }
+.rule-tier-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
+.rule-tier-header h2 { margin-bottom: .35rem; }
+.rule-tier-header .lead { margin-top: 0; }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: .9rem; }
+.rule-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); }
+.rule-card h3 { margin-bottom: .55rem; }
+.rule-card > p { color: var(--muted); }
+.rule-examples { display: grid; gap: .55rem; margin-top: .75rem; }
+.rule-example { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: #f4f7f8; border-radius: 10px; padding: .65rem .75rem; }
+.rule-example .practice-target, .rule-example .ipa, .rule-example p { margin: 0; }
+.rule-example .small { margin-top: .25rem; }
 .phoneme {
   border: 1px solid var(--line);
   border-radius: 12px;

@@ -1,21 +1,28 @@
 import assert from 'node:assert/strict';
-import { levels, lessons, lessonIds } from '../curriculum.js';
+import { levels, lessons, lessonIds, tiers } from '../curriculum.js';
 import { phonemeList } from '../phonemes.js';
+import { pronunciationRules } from '../pronunciationRules.js';
 
 const errors = [];
 function check(condition, message) {
   if (!condition) errors.push(message);
 }
 
-check(levels.length >= 10, `Se esperaban al menos 10 niveles; hay ${levels.length}.`);
-check(lessons.length >= 40, `Se esperaban al menos 40 lecciones; hay ${lessons.length}.`);
+check(levels.length >= 12, `Se esperaban al menos 12 niveles; hay ${levels.length}.`);
+check(lessons.length >= 56, `Se esperaban al menos 56 lecciones; hay ${lessons.length}.`);
+check(tiers.length === 3, `Se esperaban 3 niveles de ruta; hay ${tiers.length}.`);
+
+const tierIds = new Set(tiers.map(tier => tier.id));
+check(tierIds.has('basico') && tierIds.has('medio') && tierIds.has('avanzado'), 'Faltan los niveles básico, medio o avanzado.');
 
 const levelIds = new Set();
 for (const level of levels) {
-  check(!levelIds.has(level.id), `Nivel duplicado: ${level.id}`);
+  const prefix = `Nivel ${level.id}`;
+  check(!levelIds.has(level.id), `${prefix}: id duplicado.`);
   levelIds.add(level.id);
-  check(typeof level.number === 'number', `El nivel ${level.id} no tiene número.`);
-  check(level.title?.trim(), `El nivel ${level.id} no tiene título.`);
+  check(typeof level.number === 'number', `${prefix}: falta número.`);
+  check(level.title?.trim(), `${prefix}: falta título.`);
+  check(tierIds.has(level.tier), `${prefix}: tier inválido "${level.tier}".`);
 }
 
 const lessonIdsSet = new Set();
@@ -42,8 +49,28 @@ for (const lesson of lessons) {
   }
 }
 
-check(practiceCount >= 200, `Se esperaban al menos 200 prácticas; hay ${practiceCount}.`);
+check(practiceCount >= 310, `Se esperaban al menos 310 prácticas; hay ${practiceCount}.`);
 assert.deepEqual(new Set(lessonIds).size, lessonIds.length, 'lessonIds contiene duplicados.');
+
+const rulesByTier = new Map(tiers.map(tier => [tier.id, pronunciationRules.filter(rule => rule.tier === tier.id)]));
+check(pronunciationRules.length >= 30, `Se esperaban al menos 30 reglas; hay ${pronunciationRules.length}.`);
+for (const tier of tiers) {
+  check((rulesByTier.get(tier.id) || []).length >= 8, `El nivel ${tier.id} necesita al menos 8 reglas.`);
+}
+const seenRuleKeys = new Set();
+for (const rule of pronunciationRules) {
+  const key = `${rule.tier}|${rule.title}`;
+  check(!seenRuleKeys.has(key), `Regla duplicada: ${rule.title}`);
+  seenRuleKeys.add(key);
+  check(tierIds.has(rule.tier), `Tier inválido en regla: ${rule.title}`);
+  check(rule.title?.trim(), 'Regla sin título.');
+  check(rule.statement?.trim(), `Regla "${rule.title}" sin enunciado.`);
+  check(Array.isArray(rule.examples) && rule.examples.length >= 2, `Regla "${rule.title}" necesita al menos 2 ejemplos.`);
+  for (const example of rule.examples || []) {
+    check(example.text?.trim(), `Ejemplo vacío en regla "${rule.title}".`);
+    check(example.ipa?.trim(), `IPA vacío en regla "${rule.title}".`);
+  }
+}
 
 const phonemeKeys = new Set(phonemeList.map(item => `${item.symbol}|${item.name}`));
 check(phonemeKeys.size === phonemeList.length, 'El mapa de sonidos tiene entradas duplicadas.');
@@ -59,4 +86,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas.`);

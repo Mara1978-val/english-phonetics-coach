@@ -28,7 +28,11 @@
       <div class="sidebar-top">
         <label for="lessonSearch">Buscar lección</label>
         <input id="lessonSearch" type="search" placeholder="Ej. vocales, linking, th…" autocomplete="off">
-        <button id="soundsBtn" class="sounds-button" type="button">Mapa de sonidos</button>
+        <div id="tierTabs" class="tier-tabs" role="group" aria-label="Filtrar por nivel"></div>
+        <div class="sidebar-links">
+          <button id="soundsBtn" class="sounds-button" type="button">Mapa de sonidos</button>
+          <button id="rulesBtn" class="sounds-button" type="button">Reglas de pronunciación</button>
+        </div>
         <div class="overall-progress" aria-label="Progreso total">
           <span id="progressText">0 de 0 prácticas</span>
           <progress id="overallProgress" value="0" max="100"></progress>

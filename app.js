@@ -1,5 +1,6 @@
-import { levels, lessons } from './curriculum.js';
+import { levels, lessons, tiers, tierOfLevel } from './curriculum.js';
 import { phonemeList } from './phonemes.js';
+import { pronunciationRules } from './pronunciationRules.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -19,16 +20,18 @@ let ownAudioURL = null;
 let speaking = false;
 
 function loadState() {
-  const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85 };
+  const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85, tier: 'todos' };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!saved || typeof saved !== 'object') return fallback;
+    const tier = ['todos', 'basico', 'medio', 'avanzado'].includes(saved.tier) ? saved.tier : 'todos';
     return {
       completed: saved.completed && typeof saved.completed === 'object' ? saved.completed : {},
       scores: saved.scores && typeof saved.scores === 'object' ? saved.scores : {},
       accent: saved.accent === 'en-GB' ? 'en-GB' : 'en-US',
       voiceURI: typeof saved.voiceURI === 'string' ? saved.voiceURI : '',
-      rate: Number.isFinite(Number(saved.rate)) ? Math.min(1.15, Math.max(0.55, Number(saved.rate))) : 0.85
+      rate: Number.isFinite(Number(saved.rate)) ? Math.min(1.15, Math.max(0.55, Number(saved.rate))) : 0.85,
+      tier
     };
   } catch {
     return fallback;
@@ -141,19 +144,34 @@ function levelStats(level) {
   return { total, done };
 }
 
+function renderTierTabs() {
+  const container = document.getElementById('tierTabs');
+  if (!container) return;
+  const options = [{ id: 'todos', title: 'Todo' }, ...tiers];
+  container.innerHTML = options.map(tier => {
+    const active = state.tier === tier.id;
+    return `<button type="button" class="tier-tab ${active ? 'active' : ''}" data-tier="${escapeHTML(tier.id)}" aria-pressed="${active}" title="${escapeHTML(tier.subtitle || 'Toda la ruta')}">${escapeHTML(tier.title)}</button>`;
+  }).join('');
+}
+
 function renderNav() {
   const query = searchTerm.trim().toLocaleLowerCase('es');
   const current = currentLesson();
-  const groups = levels.map(level => {
+  const visibleLevels = query || state.tier === 'todos'
+    ? levels
+    : levels.filter(level => level.tier === state.tier);
+
+  const groups = visibleLevels.map(level => {
     const items = lessons.filter(lesson => lesson.level === level.id).filter(lesson => {
       if (!query) return true;
       return `${lesson.title} ${lesson.short} ${lesson.rule}`.toLocaleLowerCase('es').includes(query);
     });
     if (!items.length) return '';
     const stats = levelStats(level);
+    const tier = tiers.find(item => item.id === level.tier);
     return `
-      <section class="level-group" aria-label="${escapeHTML(level.title)}">
-        <h2 class="level-heading">Nivel ${level.number}: ${escapeHTML(level.title)} <span class="tag">${stats.done}/${stats.total}</span></h2>
+      <section class="level-group tier-${escapeHTML(level.tier)}" aria-label="${escapeHTML(level.title)}">
+        <h2 class="level-heading">Nivel ${level.number} · ${escapeHTML(tier?.title || 'Nivel')} · ${escapeHTML(level.title)} <span class="tag">${stats.done}/${stats.total}</span></h2>
         ${items.map(lesson => `
           <button class="lesson-link ${lesson.id === current?.id ? 'active' : ''} ${lesson.practice.every((_, i) => isDone(lesson, i)) ? 'done' : ''}"
                   type="button" data-lesson="${escapeHTML(lesson.id)}" aria-current="${lesson.id === current?.id ? 'page' : 'false'}">
@@ -161,7 +179,11 @@ function renderNav() {
           </button>`).join('')}
       </section>`;
   }).join('');
-  nav.innerHTML = groups || '<p class="empty-search">No hay lecciones con esa búsqueda.</p>';
+
+  if (groups.trim()) nav.innerHTML = groups;
+  else if (query) nav.innerHTML = '<p class="empty-search">No hay lecciones con esa búsqueda.</p>';
+  else nav.innerHTML = '<p class="empty-search">No hay lecciones en este nivel todavía.</p>';
+  renderTierTabs();
 }
 
 function updateProgress() {
@@ -214,7 +236,7 @@ function renderLesson() {
   app.innerHTML = `
     <article class="lesson">
       <header class="lesson-header">
-        <div class="eyebrow">Nivel ${level?.number ?? ''} · ${escapeHTML(level?.title ?? '')}</div>
+        <div class="eyebrow">Nivel ${level?.number ?? ''} · ${escapeHTML(tiers.find(item => item.id === level?.tier)?.title || 'Nivel')} · ${escapeHTML(level?.title ?? '')}</div>
         <h1>${escapeHTML(lesson.title)}</h1>
         <p class="lead">${escapeHTML(lesson.goal)}</p>
         <div class="lesson-meta">
@@ -315,6 +337,63 @@ function renderSounds() {
       <p class="small muted">“UK” señala variantes del inglés británico, no una regla universal. En inglés general americano /ɒ/ suele no ser fonema distinto y /ɜː/ se representa /ɝː/.</p>
     </section>`;
   setGlobalStatus('Mapa de sonidos');
+}
+
+function renderRules() {
+  const tierSections = tiers.map(tier => {
+    const tierLevels = levels.filter(level => level.tier === tier.id);
+    const tierLessons = lessons.filter(lesson => tierLevels.some(level => level.id === lesson.level));
+    const rules = pronunciationRules.filter(rule => rule.tier === tier.id);
+    const firstLesson = tierLessons[0];
+    const lessonNumbers = tierLevels.map(level => level.number);
+    const range = lessonNumbers.length ? `Niveles ${Math.min(...lessonNumbers)}–${Math.max(...lessonNumbers)}` : '';
+    return `
+      <section class="rule-tier" id="reglas-${escapeHTML(tier.id)}">
+        <div class="rule-tier-header">
+          <div>
+            <div class="eyebrow">Nivel ${tier.number} · ${escapeHTML(tier.subtitle)}</div>
+            <h2>${escapeHTML(tier.title)}</h2>
+            <p class="lead">${escapeHTML(tier.description)}</p>
+            <p class="tag">${range} · ${tierLessons.length} lecciones · ${rules.length} reglas</p>
+          </div>
+          ${firstLesson ? `<button class="primary" type="button" data-nav="${escapeHTML(firstLesson.id)}">Empezar por aquí</button>` : ''}
+        </div>
+        <div class="rule-grid">
+          ${rules.map(rule => `
+            <article class="rule-card">
+              <h3>${escapeHTML(rule.title)}</h3>
+              <p>${escapeHTML(rule.statement)}</p>
+              <div class="rule-examples">
+                ${rule.examples.map(example => `
+                  <div class="rule-example">
+                    <div>
+                      <p class="practice-target" lang="en">${escapeHTML(example.text)}</p>
+                      <p class="ipa" lang="en">${escapeHTML(example.ipa)}</p>
+                      ${example.note ? `<p class="small muted">${escapeHTML(example.note)}</p>` : ''}
+                    </div>
+                    <button class="secondary" type="button" data-speak="${escapeHTML(example.text)}">Escuchar</button>
+                  </div>`).join('')}
+              </div>
+            </article>`).join('')}
+        </div>
+      </section>`;
+  }).join('');
+
+  app.innerHTML = `
+    <section class="rules-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Referencia completa</div>
+        <h1>Reglas de pronunciación</h1>
+        <p class="lead">Las reglas que necesitas saber, organizadas como una ruta: primero el sonido, después las conexiones de palabra y por último el habla nativa real.</p>
+      </div>
+      <section class="note-box">
+        <h2>Cómo estudiar esta página</h2>
+        <p>No memorices todas las reglas de golpe. Elige tu nivel, lee una regla, escucha los ejemplos y ve a una lección para practicarla con micrófono. Las reglas avanzadas presuponen que ya controlas las básicas.</p>
+        <p class="small muted">Las notaciones entre paréntesis o con símbolos especiales son variantes de acento. IPA describe el sonido amplio; no indica letras.</p>
+      </section>
+      ${tierSections}
+    </section>`;
+  setGlobalStatus('Reglas de pronunciación');
 }
 
 function renderPhoneme(item) {
@@ -531,7 +610,9 @@ async function toggleRecording(article, button) {
 }
 
 function render() {
-  if (location.hash === '#sounds') renderSounds();
+  const hash = location.hash.replace(/^#/, '');
+  if (hash === 'sounds') renderSounds();
+  else if (hash === 'reglas') renderRules();
   else renderLesson();
   renderNav();
   populateVoices();
@@ -595,7 +676,15 @@ nav.addEventListener('click', event => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 searchInput.addEventListener('input', () => { searchTerm = searchInput.value; renderNav(); });
+document.getElementById('tierTabs').addEventListener('click', event => {
+  const button = event.target.closest('[data-tier]');
+  if (!button) return;
+  state.tier = button.dataset.tier;
+  saveState();
+  renderNav();
+});
 document.getElementById('soundsBtn').addEventListener('click', () => { location.hash = 'sounds'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+document.getElementById('rulesBtn').addEventListener('click', () => { location.hash = 'reglas'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('homeBtn').addEventListener('click', () => { location.hash = lessons[0].id; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 window.addEventListener('hashchange', render);
 window.addEventListener('beforeunload', () => {
