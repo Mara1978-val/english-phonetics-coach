@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aprende fonética inglesa desde el sonido, con lecciones progresivas, audio y práctica de pronunciación.">
+  <meta name="theme-color" content="#17324d">
+  <title>English Phonetics Coach · Aprende inglés desde el sonido</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="app-header">
+    <button id="homeBtn" class="brand" type="button" aria-label="Ir a la primera lección">
+      <span class="brand-mark" aria-hidden="true">Aa</span>
+      <span>
+        <strong>English Phonetics Coach</strong>
+        <small>Aprende inglés desde el sonido</small>
+      </span>
+    </button>
+    <div class="global-status" id="globalStatus" role="status" aria-live="polite"></div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Ruta de aprendizaje">
+      <div class="sidebar-top">
+        <label for="lessonSearch">Buscar lección</label>
+        <input id="lessonSearch" type="search" placeholder="Ej. vocales, linking, th…" autocomplete="off">
+        <button id="soundsBtn" class="sounds-button" type="button">Mapa de sonidos</button>
+        <div class="overall-progress" aria-label="Progreso total">
+          <span id="progressText">0 de 0 prácticas</span>
+          <progress id="overallProgress" value="0" max="100"></progress>
+        </div>
+      </div>
+      <nav id="levelNav" class="level-nav"></nav>
+    </aside>
+
+    <main id="main" class="main-content" tabindex="-1">
+      <noscript>Necesitas activar JavaScript para usar las lecciones, el audio y la corrección.</noscript>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <p>No hace falta instalar nada. El progreso se guarda en este navegador. Las grabaciones no se suben ni se guardan por la aplicación.</p>
+    <p>Fonética basada en inglés general; algunos sonidos cambian según acento. La corrección automática es aproximada, no una evaluación clínica ni una medida perfecta de acento.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

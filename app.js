@@ -1,0 +1,612 @@
+import { levels, lessons } from './curriculum.js';
+import { phonemeList } from './phonemes.js';
+
+const STORAGE_KEY = 'english-phonetics-coach-state-v1';
+const app = document.getElementById('main');
+const nav = document.getElementById('levelNav');
+const searchInput = document.getElementById('lessonSearch');
+const globalStatus = document.getElementById('globalStatus');
+
+let state = loadState();
+let searchTerm = '';
+let voices = [];
+let currentRecognition = null;
+let activeRecorder = null;
+let activeStream = null;
+let activeRecordingButton = null;
+let activeArticle = null;
+let ownAudioURL = null;
+let speaking = false;
+
+function loadState() {
+  const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (!saved || typeof saved !== 'object') return fallback;
+    return {
+      completed: saved.completed && typeof saved.completed === 'object' ? saved.completed : {},
+      scores: saved.scores && typeof saved.scores === 'object' ? saved.scores : {},
+      accent: saved.accent === 'en-GB' ? 'en-GB' : 'en-US',
+      voiceURI: typeof saved.voiceURI === 'string' ? saved.voiceURI : '',
+      rate: Number.isFinite(Number(saved.rate)) ? Math.min(1.15, Math.max(0.55, Number(saved.rate))) : 0.85
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch { setGlobalStatus('No puedo guardar el progreso en este navegador.'); }
+}
+
+function escapeHTML(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function setGlobalStatus(message) { globalStatus.textContent = message; }
+
+function normalise(value) {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replaceAll('\u2018', "'")
+    .replaceAll('\u2019', "'")
+    .replaceAll(/[^a-z0-9'\u00c0-\u024f]+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenise(value) { return normalise(value).split(' ').filter(Boolean); }
+
+function levenshtein(a, b) {
+  const left = Array.isArray(a) ? a : String(a).split('');
+  const right = Array.isArray(b) ? b : String(b).split('');
+  if (!left.length) return right.length;
+  if (!right.length) return left.length;
+  let previous = Array.from({ length: right.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= left.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= right.length; j++) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+  return previous[right.length];
+}
+
+function wordDiff(expected, actual) {
+  const a = tokenise(expected);
+  const b = tokenise(actual);
+  const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const result = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { result.push({ type: 'missing', word: a[i++] }); }
+    else { result.push({ type: 'extra', word: b[j++] }); }
+  }
+  while (i < a.length) result.push({ type: 'missing', word: a[i++] });
+  while (j < b.length) result.push({ type: 'extra', word: b[j++] });
+  return result;
+}
+
+export function evaluateSpeech(expected, actual) {
+  const a = tokenise(expected);
+  const b = tokenise(actual);
+  if (!b.length) return { score: 0, exact: false, diff: wordDiff(expected, actual), recognized: actual || '' };
+  const normalisedExpected = normalise(expected);
+  const normalisedActual = normalise(actual);
+  if (normalisedExpected === normalisedActual) return { score: 100, exact: true, diff: [], recognized: actual };
+  const maxLength = Math.max(a.length, b.length, 1);
+  const distance = levenshtein(a, b);
+  const score = Math.max(0, Math.round((1 - distance / maxLength) * 100));
+  return { score, exact: false, diff: wordDiff(expected, actual), recognized: actual };
+}
+
+function progressKey(lesson, index) { return `${lesson.id}:${index}`; }
+function isDone(lesson, index) { return Boolean(state.completed[progressKey(lesson, index)]); }
+function bestScore(lesson, index) { return Number(state.scores[progressKey(lesson, index)] || 0); }
+
+function allPracticeCount() { return lessons.reduce((sum, lesson) => sum + lesson.practice.length, 0); }
+function completedCount() { return Object.keys(state.completed).filter(key => state.completed[key]).length; }
+
+function markDone(lesson, index, score = 100) {
+  const key = progressKey(lesson, index);
+  state.completed[key] = true;
+  state.scores[key] = Math.max(bestScore(lesson, index), score);
+  saveState();
+  updateProgress();
+}
+
+function levelStats(level) {
+  const items = lessons.filter(lesson => lesson.level === level.id);
+  const total = items.reduce((sum, lesson) => sum + lesson.practice.length, 0);
+  const done = items.reduce((sum, lesson) => sum + lesson.practice.filter((_, index) => isDone(lesson, index)).length, 0);
+  return { total, done };
+}
+
+function renderNav() {
+  const query = searchTerm.trim().toLocaleLowerCase('es');
+  const current = currentLesson();
+  const groups = levels.map(level => {
+    const items = lessons.filter(lesson => lesson.level === level.id).filter(lesson => {
+      if (!query) return true;
+      return `${lesson.title} ${lesson.short} ${lesson.rule}`.toLocaleLowerCase('es').includes(query);
+    });
+    if (!items.length) return '';
+    const stats = levelStats(level);
+    return `
+      <section class="level-group" aria-label="${escapeHTML(level.title)}">
+        <h2 class="level-heading">Nivel ${level.number}: ${escapeHTML(level.title)} <span class="tag">${stats.done}/${stats.total}</span></h2>
+        ${items.map(lesson => `
+          <button class="lesson-link ${lesson.id === current?.id ? 'active' : ''} ${lesson.practice.every((_, i) => isDone(lesson, i)) ? 'done' : ''}"
+                  type="button" data-lesson="${escapeHTML(lesson.id)}" aria-current="${lesson.id === current?.id ? 'page' : 'false'}">
+            <span>${escapeHTML(lesson.title)}</span><span class="check" aria-hidden="true">${lesson.practice.every((_, i) => isDone(lesson, i)) ? '✓' : ''}</span>
+          </button>`).join('')}
+      </section>`;
+  }).join('');
+  nav.innerHTML = groups || '<p class="empty-search">No hay lecciones con esa búsqueda.</p>';
+}
+
+function updateProgress() {
+  const total = allPracticeCount();
+  const done = completedCount();
+  const percent = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('progressText').textContent = `${done} de ${total} prácticas`;
+  document.getElementById('overallProgress').value = percent;
+  renderNav();
+}
+
+function currentLesson() {
+  let id = '';
+  try { id = decodeURIComponent(location.hash.replace(/^#/, '')); }
+  catch { id = location.hash.replace(/^#/, ''); }
+  return lessons.find(lesson => lesson.id === id) || lessons[0];
+}
+
+function voicePanel() {
+  const englishVoices = voices.filter(voice => voice.lang.toLowerCase().startsWith('en'));
+  const options = ['<option value="">Voz automática</option>'].concat(englishVoices.map(voice =>
+    `<option value="${escapeHTML(voice.voiceURI)}" ${voice.voiceURI === state.voiceURI ? 'selected' : ''}>${escapeHTML(voice.name)} (${escapeHTML(voice.lang)})</option>`
+  ));
+  return `
+    <section class="voice-panel" aria-label="Ajustes de audio">
+      <label>Acento preferido
+        <select id="accentSelect">
+          <option value="en-US" ${state.accent === 'en-US' ? 'selected' : ''}>Inglés americano (en-US)</option>
+          <option value="en-GB" ${state.accent === 'en-GB' ? 'selected' : ''}>Inglés británico (en-GB)</option>
+        </select>
+      </label>
+      <label>Voz del navegador
+        <select id="voiceSelect">${options.join('')}</select>
+      </label>
+      <label>Velocidad <output id="rateOutput" for="rateInput">${state.rate.toFixed(2)}×</output>
+        <input id="rateInput" type="range" min="0.55" max="1.15" step="0.05" value="${state.rate}">
+      </label>
+      <button id="testVoiceBtn" class="secondary" type="button">Probar voz</button>
+    </section>`;
+}
+
+function renderLesson() {
+  const lesson = currentLesson();
+  const index = lessons.findIndex(item => item.id === lesson.id);
+  const previous = lessons[index - 1];
+  const next = lessons[index + 1];
+  const level = levels.find(item => item.id === lesson.level);
+  const doneCount = lesson.practice.filter((_, i) => isDone(lesson, i)).length;
+
+  app.innerHTML = `
+    <article class="lesson">
+      <header class="lesson-header">
+        <div class="eyebrow">Nivel ${level?.number ?? ''} · ${escapeHTML(level?.title ?? '')}</div>
+        <h1>${escapeHTML(lesson.title)}</h1>
+        <p class="lead">${escapeHTML(lesson.goal)}</p>
+        <div class="lesson-meta">
+          <span class="badge">${doneCount}/${lesson.practice.length} prácticas</span>
+          <span class="badge">Paso ${index + 1} de ${lessons.length}</span>
+          <span class="badge">${escapeHTML(lesson.short)}</span>
+        </div>
+      </header>
+
+      <section class="child-box">
+        <h2>Como un niño pequeño</h2>
+        <p>${escapeHTML(lesson.child)}</p>
+      </section>
+
+      <section class="rule-box">
+        <h2>Regla o patrón</h2>
+        <p>${escapeHTML(lesson.rule)}</p>
+      </section>
+
+      ${lesson.notes.length ? `<section class="note-box"><h2>Cómo aplicarlo</h2><ul>${lesson.notes.map(note => `<li>${escapeHTML(note)}</li>`).join('')}</ul></section>` : ''}
+
+      <section class="card" aria-labelledby="audio-title">
+        <h2 id="audio-title">Audio y corrección</h2>
+        <p class="small muted">Escucha primero. Después repite sin mirar la transcripción, y por último pulsa “Decir y corregir”. La aplicación no necesita una base de audios: usa la voz del navegador.</p>
+        ${voicePanel()}
+        <p id="audioSupport" class="small muted"></p>
+      </section>
+
+      <section class="card" aria-labelledby="practice-title">
+        <h2 id="practice-title">Practica poco a poco</h2>
+        <p class="small muted">IPA entre barras: pronunciación broad de inglés general. Las formas débiles pueden variar dentro de una frase. “Corrección” comprueba si el reconocedor te ha entendido; no mide cada fonema con precisión perfecta.</p>
+        <div class="practice-list">
+          ${lesson.practice.map((item, i) => {
+            const key = progressKey(lesson, i);
+            return `
+              <article class="practice ${isDone(lesson, i) ? 'done' : ''}" data-lesson="${escapeHTML(lesson.id)}" data-index="${i}" data-key="${escapeHTML(key)}">
+                <p class="practice-target" lang="en">${escapeHTML(item.text)}</p>
+                <p class="ipa" lang="en">${escapeHTML(item.ipa)}</p>
+                <p class="practice-note">${escapeHTML(item.note || 'Escucha, repite y compara. No seas duro contigo mismo.')}</p>
+                <div class="actions">
+                  <button class="listen" type="button" data-action="listen">Escuchar</button>
+                  <button class="listen" type="button" data-action="slow">Despacio</button>
+                  <button class="speak" type="button" data-action="speak">Decir y corregir</button>
+                  <button class="record" type="button" data-action="record">Grabar y comparar</button>
+                  <button class="self-check ${isDone(lesson, i) ? 'done' : ''}" type="button" data-action="self">${isDone(lesson, i) ? 'Hecho' : 'Ya me sale'}</button>
+                </div>
+                <audio class="own-audio" controls hidden preload="metadata" aria-label="Tu grabación"></audio>
+                <div class="feedback" role="status" aria-live="polite"></div>
+                <div class="small muted" style="margin-top:.45rem">Mejor puntuación registrada: ${bestScore(lesson, i)}%</div>
+              </article>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <section class="practice-tip">
+        <h2>Rutina recomendada</h2>
+        <ol class="steps">
+          <li>Escucha el modelo dos veces sin hablar.</li>
+          <li>Repite en voz baja, imitando ritmo, no solo letras.</li>
+          <li>Pulsa “Decir y corregir” y lee las palabras que faltan o sobran.</li>
+          <li>Escucha tu grabación y compárala con el modelo; ajusta una cosa cada vez.</li>
+          <li>Repite después de 5 minutos y otra vez al día siguiente.</li>
+        </ol>
+      </section>
+
+      <nav class="lesson-nav" aria-label="Navegación entre lecciones">
+        <button class="secondary" type="button" data-nav="${escapeHTML(previous?.id || '')}" ${previous ? '' : 'disabled'}>← ${escapeHTML(previous?.title || 'Principio')}</button>
+        <button class="primary" type="button" data-nav="${escapeHTML(next?.id || '')}" ${next ? '' : 'disabled'}>${escapeHTML(next?.title || 'Fin')} →</button>
+      </nav>
+    </article>`;
+
+  setGlobalStatus(`${lesson.title} · ${doneCount}/${lesson.practice.length}`);
+  updateAudioSupport();
+  updateProgress();
+}
+
+function renderSounds() {
+  app.innerHTML = `
+    <section class="sounds-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Referencia</div>
+        <h1>Mapa de sonidos del inglés</h1>
+        <p class="lead">Una letra no siempre equivale a un sonido, y un sonido no siempre se escribe igual. IPA describe sonido; la ortografía describe escritura.</p>
+      </div>
+      <section class="note-box">
+        <h2>Cómo usarlo</h2>
+        <p>Pulsa una palabra para escucharla. Aprende el símbolo, una palabra clave, una pareja mínima y una regla. No intentes memorizar todo el mapa antes de hablar.</p>
+        <p class="small muted">Sistema de referencia: inglés general (sobre todo GA). [ ] sería una transcripción más estrecha; aquí se usan transcripciones amplias. Los acentos cambian alófonos y algunas fusiones.</p>
+      </section>
+      <h2 class="section-title">Consonantes</h2>
+      <div class="phoneme-grid">
+        ${phonemeList.filter(item => !['Vocal larga','Vocal corta','Diptongo','Vocal central','Vocal R','Diptongo UK','Vocal UK','Alofono'].includes(item.type) && !item.type.startsWith('Vocal')).map(renderPhoneme).join('')}
+      </div>
+      <h2 class="section-title">Vocales y diptongos</h2>
+      <div class="phoneme-grid">
+        ${phonemeList.filter(item => item.type.startsWith('Vocal') || item.type.startsWith('Diptongo')).map(renderPhoneme).join('')}
+      </div>
+      <p class="small muted">“UK” señala variantes del inglés británico, no una regla universal. En inglés general americano /ɒ/ suele no ser fonema distinto y /ɜː/ se representa /ɝː/.</p>
+    </section>`;
+  setGlobalStatus('Mapa de sonidos');
+}
+
+function renderPhoneme(item) {
+  return `
+    <article class="phoneme">
+      <div class="phoneme-top">
+        <div><span class="symbol">${escapeHTML(item.symbol)}</span><div class="tag">${escapeHTML(item.name)} · ${escapeHTML(item.type)}</div></div>
+        <button class="secondary" type="button" data-speak="${escapeHTML(item.example)}">Escuchar</button>
+      </div>
+      <p><strong lang="en">${escapeHTML(item.example)}</strong></p>
+      <p class="small">${escapeHTML(item.spanish)}</p>
+      <p class="small muted">${escapeHTML(item.tip)}</p>
+      ${item.pairs.length ? `<div class="pair-list">${item.pairs.map(pair => `<span>${escapeHTML(pair)}</span>`).join('')}</div>` : ''}
+    </article>`;
+}
+
+function updateAudioSupport() {
+  const recognitionAvailable = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const synthesisAvailable = 'speechSynthesis' in window;
+  const secure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  const recordingAvailable = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  document.getElementById('audioSupport').textContent =
+    `Audio: ${synthesisAvailable ? 'disponible' : 'no disponible'} · Reconocimiento de voz: ${recognitionAvailable ? 'disponible' : 'no disponible'} · Grabación local: ${recordingAvailable ? 'disponible' : 'no disponible'} · Contexto seguro: ${secure ? 'sí' : 'no'}. ` +
+    `Usa Chrome o Edge para más funciones. El micrófono necesita permiso y, normalmente, HTTPS o localhost. ${recognitionAvailable ? '' : 'Si no hay reconocimiento, usa “Grabar y comparar” y la autocorrección.'}`;
+}
+
+function populateVoices() {
+  if (!('speechSynthesis' in window)) return;
+  voices = window.speechSynthesis.getVoices();
+  const select = document.getElementById('voiceSelect');
+  if (!select) return;
+  const englishVoices = voices.filter(voice => voice.lang.toLowerCase().startsWith('en'));
+  select.innerHTML = '<option value="">Voz automática</option>' + englishVoices.map(voice =>
+    `<option value="${escapeHTML(voice.voiceURI)}" ${voice.voiceURI === state.voiceURI ? 'selected' : ''}>${escapeHTML(voice.name)} (${escapeHTML(voice.lang)})</option>`
+  ).join('');
+}
+
+function chooseVoice() {
+  const exact = voices.find(voice => voice.voiceURI === state.voiceURI);
+  if (exact) return exact;
+  return voices.find(voice => voice.lang.toLowerCase().replace('_', '-').startsWith(state.accent.toLowerCase())) ||
+    voices.find(voice => voice.lang.toLowerCase().startsWith('en')) || null;
+}
+
+function speak(text, rateMultiplier = 1) {
+  if (!('speechSynthesis' in window)) { setGlobalStatus('Este navegador no tiene síntesis de voz.'); return; }
+  if (!text.trim()) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = state.accent;
+  utterance.rate = Math.min(1.4, Math.max(0.45, state.rate * rateMultiplier));
+  utterance.pitch = 1;
+  utterance.volume = 1;
+  const voice = chooseVoice();
+  if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
+  utterance.onstart = () => { speaking = true; setGlobalStatus('Reproduciendo audio…'); };
+  utterance.onend = () => { speaking = false; setGlobalStatus('Audio terminado.'); };
+  utterance.onerror = event => { speaking = false; setGlobalStatus(`No pude reproducir audio: ${event.error || 'error desconocido'}.`); };
+  window.speechSynthesis.speak(utterance);
+  // Algunas versiones de Chrome necesitan una reanudación explícita.
+  window.speechSynthesis.resume();
+}
+
+function setFeedback(article, kind, html) {
+  const feedback = article.querySelector('.feedback');
+  feedback.className = `feedback ${kind}`;
+  feedback.innerHTML = html;
+}
+
+function renderSpeechFeedback(article, target, evaluation, recognisedText) {
+  const { score, exact, diff } = evaluation;
+  const kind = score >= 85 ? 'good' : score >= 50 ? 'partial' : 'bad';
+  const missing = diff.filter(item => item.type === 'missing').map(item => item.word);
+  const extra = diff.filter(item => item.type === 'extra').map(item => item.word);
+  let title = 'Repite después del modelo.';
+  if (exact || score === 100) title = '¡El reconocedor te ha entendido exactamente!';
+  else if (score >= 85) title = 'Muy cerca. Revisa el ritmo y las palabras débiles.';
+  else if (score >= 50) title = 'Parte correcta; hay palabras que corregir.';
+  else title = 'Escucha otra vez, despacio, y repite por trozos.';
+  const diffHTML = [
+    missing.length ? `<div><strong>Falta o se ha entendido poco:</strong> <span class="diff-list">${missing.map(word => `<span class="diff missing">${escapeHTML(word)}</span>`).join('')}</span></div>` : '',
+    extra.length ? `<div><strong>Sobrante o escuchado de más:</strong> <span class="diff-list">${extra.map(word => `<span class="diff extra">${escapeHTML(word)}</span>`).join('')}</span></div>` : ''
+  ].join('');
+  const hint = `<p class="small"><strong>Objetivo:</strong> ${escapeHTML(article.querySelector('.ipa')?.textContent || '')}. ${exact ? 'Ahora compara tu acento, no solo las palabras.' : 'No solo corrijas las letras: vuelve a escuchar la pronunciación completa.'}</p>`;
+  setFeedback(article, kind, `
+    <p><span class="score">Puntuación aproximada: ${score}%</span> · ${escapeHTML(title)}</p>
+    <p class="heard"><strong>El reconocedor ha entendido:</strong> “${escapeHTML(recognisedText || '(nada)')}”</p>
+    ${diffHTML}
+    ${hint}
+    <p class="small muted">Esto no certifica fonética perfecta. Si te ha entendido pero notas diferencia de acento, usa tu grabación y el IPA. Si no te ha entendido, repite con más claridad.</p>`);
+}
+
+function startSpeech(article, target) {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const button = article.querySelector('[data-action="speak"]');
+  if (!Recognition) {
+    setFeedback(article, 'partial', 'Este navegador no ofrece reconocimiento de voz. Usa Chrome/Edge o graba y compárate tú mismo. <a href="https://github.com/Mara1978-val/english-phonetics-coach#corrección-automática" target="_blank" rel="noopener">Ver límites</a>.');
+    return;
+  }
+  if (currentRecognition) { currentRecognition.abort(); currentRecognition = null; return; }
+  if (activeRecorder?.state === 'recording') {
+    setFeedback(article, 'partial', 'Detén la grabación antes de usar la corrección automática, para que el micrófono no compita.');
+    return;
+  }
+  if (!window.isSecureContext && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+    setFeedback(article, 'bad', 'El reconocimiento necesita un contexto seguro: abre la web por HTTPS o localhost.');
+    return;
+  }
+
+  const recognition = new Recognition();
+  currentRecognition = recognition;
+  recognition.lang = state.accent;
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 3;
+  button.disabled = true;
+  button.textContent = 'Escuchando…';
+  setFeedback(article, '', 'Habla ahora, con calma. Si no te entiende, inténtalo otra vez.');
+
+  recognition.onresult = event => {
+    const result = event.results[0];
+    const alternatives = Array.from(result).map(item => item.transcript);
+    const evaluations = alternatives.map(text => evaluateSpeech(target, text));
+    const bestIndex = evaluations.reduce((best, item, index, array) => item.score > array[best].score ? index : best, 0);
+    const evaluation = evaluations[bestIndex];
+    const recognisedText = alternatives[bestIndex] || '';
+    const lesson = lessons.find(item => item.id === article.dataset.lesson);
+    const practiceIndex = Number(article.dataset.index);
+    if (lesson) {
+      const key = progressKey(lesson, practiceIndex);
+      state.scores[key] = Math.max(Number(state.scores[key] || 0), evaluation.score);
+      if (evaluation.score >= 85) state.completed[key] = true;
+      saveState();
+    }
+    renderSpeechFeedback(article, target, evaluation, recognisedText);
+  };
+  recognition.onnomatch = () => setFeedback(article, 'bad', 'No ha reconocido ninguna palabra. Vuelve a escuchar y habla más cerca del micrófono.');
+  recognition.onerror = event => {
+    const messages = {
+      'not-allowed': 'No has dado permiso al micrófono.',
+      'service-not-allowed': 'El servicio de reconocimiento no está permitido.',
+      'no-speech': 'No he oído voz. Inténtalo otra vez.',
+      'audio-capture': 'No encuentro un micrófono.',
+      'network': 'El reconocedor necesita conexión o no responde.',
+      'aborted': 'Reconocimiento cancelado.'
+    };
+    setFeedback(article, 'bad', `${escapeHTML(messages[event.error] || `Error: ${event.error || 'desconocido'}`)} Puedes usar grabación local y autocorrección.`);
+  };
+  recognition.onend = () => {
+    currentRecognition = null;
+    button.disabled = false;
+    button.textContent = 'Decir y corregir';
+    updateProgress();
+  };
+  try { recognition.start(); }
+  catch (error) {
+    currentRecognition = null;
+    button.disabled = false;
+    button.textContent = 'Decir y corregir';
+    setFeedback(article, 'bad', `No pude iniciar el micrófono: ${escapeHTML(error.message)}`);
+  }
+}
+
+async function toggleRecording(article, button) {
+  if (currentRecognition) {
+    currentRecognition.abort();
+    currentRecognition = null;
+    setFeedback(article, 'partial', 'He cancelado la corrección automática para grabarte. Habla con calma y pulsa “Parar grabación”.');
+    return;
+  }
+  if (activeRecorder?.state === 'recording') { activeRecorder.stop(); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    setFeedback(article, 'bad', 'Este navegador no permite grabación local. Usa el reconocimiento de voz si está disponible.');
+    return;
+  }
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    activeRecorder = recorder;
+    activeStream = stream;
+    activeArticle = article;
+    activeRecordingButton = button;
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recorder.onerror = () => setFeedback(article, 'bad', 'No pude grabar. Revisa el permiso del micrófono.');
+    recorder.onstop = () => {
+      stream.getTracks().forEach(track => track.stop());
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      if (ownAudioURL) URL.revokeObjectURL(ownAudioURL);
+      ownAudioURL = URL.createObjectURL(blob);
+      const audio = article.querySelector('.own-audio');
+      audio.src = ownAudioURL;
+      audio.hidden = false;
+      setFeedback(article, 'partial', 'Grabación lista. Pulsa reproducir en tu grabación y compárala con “Escuchar”. No se ha subido ni guardado en disco.');
+      activeRecorder = null;
+      activeStream = null;
+      activeArticle = null;
+      activeRecordingButton = null;
+      button.textContent = 'Grabar y comparar';
+    };
+    recorder.start();
+    button.textContent = 'Parar grabación';
+    setFeedback(article, '', 'Grabando… Habla la frase completa. Pulsa “Parar grabación”.');
+  } catch (error) {
+    activeStream?.getTracks().forEach(track => track.stop());
+    activeRecorder = null;
+    activeStream = null;
+    activeArticle = null;
+    activeRecordingButton = null;
+    button.textContent = 'Grabar y comparar';
+    setFeedback(article, 'bad', `No pude acceder al micrófono: ${escapeHTML(error.message)}. Revisa permisos y usa HTTPS o localhost.`);
+  }
+}
+
+function render() {
+  if (location.hash === '#sounds') renderSounds();
+  else renderLesson();
+  renderNav();
+  populateVoices();
+}
+
+function handleAppClick(event) {
+  const soundButton = event.target.closest('[data-speak]');
+  if (soundButton) { speak(soundButton.dataset.speak); return; }
+
+  const navButton = event.target.closest('[data-nav]');
+  if (navButton) {
+    if (!navButton.dataset.nav) return;
+    location.hash = navButton.dataset.nav;
+    app.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const practice = event.target.closest('.practice');
+  const actionButton = event.target.closest('[data-action]');
+  if (!practice || !actionButton) return;
+  const target = practice.querySelector('.practice-target')?.textContent || '';
+  const lesson = lessons.find(item => item.id === practice.dataset.lesson);
+  const index = Number(practice.dataset.index);
+  const action = actionButton.dataset.action;
+  if (action === 'listen') speak(target);
+  else if (action === 'slow') speak(target, 0.65);
+  else if (action === 'speak') startSpeech(practice, target);
+  else if (action === 'record') toggleRecording(practice, actionButton);
+  else if (action === 'self' && lesson) {
+    const key = progressKey(lesson, index);
+    const already = Boolean(state.completed[key]);
+    state.completed[key] = !already;
+    if (!already) state.scores[key] = Math.max(Number(state.scores[key] || 0), 100);
+    saveState();
+    render();
+  }
+}
+
+app.addEventListener('click', handleAppClick);
+app.addEventListener('change', event => {
+  if (event.target.id === 'accentSelect') { state.accent = event.target.value; saveState(); }
+  if (event.target.id === 'voiceSelect') { state.voiceURI = event.target.value; saveState(); }
+});
+app.addEventListener('input', event => {
+  if (event.target.id !== 'rateInput') return;
+  state.rate = Number(event.target.value);
+  document.getElementById('rateOutput').textContent = `${state.rate.toFixed(2)}×`;
+  saveState();
+});
+app.addEventListener('click', event => {
+  if (event.target.id !== 'testVoiceBtn') return;
+  speak(state.accent === 'en-GB' ? 'Hello. This is a short test. Listen carefully and repeat slowly.' : 'Hello. This is a short test. Listen carefully and repeat slowly.');
+});
+
+nav.addEventListener('click', event => {
+  const button = event.target.closest('[data-lesson]');
+  if (!button) return;
+  location.hash = button.dataset.lesson;
+  app.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+searchInput.addEventListener('input', () => { searchTerm = searchInput.value; renderNav(); });
+document.getElementById('soundsBtn').addEventListener('click', () => { location.hash = 'sounds'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+document.getElementById('homeBtn').addEventListener('click', () => { location.hash = lessons[0].id; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+window.addEventListener('hashchange', render);
+window.addEventListener('beforeunload', () => {
+  activeStream?.getTracks().forEach(track => track.stop());
+  if (ownAudioURL) URL.revokeObjectURL(ownAudioURL);
+  window.speechSynthesis?.cancel();
+});
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = populateVoices;
+  window.speechSynthesis.getVoices();
+}
+render();
+setTimeout(populateVoices, 250);
