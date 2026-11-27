@@ -1,6 +1,7 @@
 import { levels, lessons, tiers, tierOfLevel } from './curriculum.js';
 import { phonemeList } from './phonemes.js';
 import { pronunciationRules } from './pronunciationRules.js';
+import { videos } from './videoResources.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -144,14 +145,17 @@ function levelStats(level) {
   return { total, done };
 }
 
-function renderTierTabs() {
-  const container = document.getElementById('tierTabs');
-  if (!container) return;
-  const options = [{ id: 'todos', title: 'Todo' }, ...tiers];
-  container.innerHTML = options.map(tier => {
+function tierTabsHTML() {
+  const options = [{ id: 'todos', title: 'Todo', subtitle: 'Toda la ruta' }, ...tiers];
+  return options.map(tier => {
     const active = state.tier === tier.id;
     return `<button type="button" class="tier-tab ${active ? 'active' : ''}" data-tier="${escapeHTML(tier.id)}" aria-pressed="${active}" title="${escapeHTML(tier.subtitle || 'Toda la ruta')}">${escapeHTML(tier.title)}</button>`;
   }).join('');
+}
+
+function renderTierTabs() {
+  const container = document.getElementById('tierTabs');
+  if (container) container.innerHTML = tierTabsHTML();
 }
 
 function renderNav() {
@@ -337,6 +341,48 @@ function renderSounds() {
       <p class="small muted">“UK” señala variantes del inglés británico, no una regla universal. En inglés general americano /ɒ/ suele no ser fonema distinto y /ɜː/ se representa /ɝː/.</p>
     </section>`;
   setGlobalStatus('Mapa de sonidos');
+}
+
+function renderVideos() {
+  const list = state.tier === 'todos' ? videos : videos.filter(video => video.tier === state.tier);
+  const cards = list.map(video => {
+    const lesson = lessons.find(item => item.id === video.lesson);
+    const level = lesson ? levels.find(item => item.id === lesson.level) : null;
+    const tier = tiers.find(item => item.id === video.tier);
+    return `
+      <article class="video-card tier-${escapeHTML(video.tier)}">
+        <button class="video-thumb" type="button"
+                data-video-play="${escapeHTML(video.id)}"
+                data-video-title="${escapeHTML(video.title)}"
+                aria-label="Reproducir: ${escapeHTML(video.title)}">
+          <img src="https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+          <span class="play-badge" aria-hidden="true">▶ Reproducir</span>
+        </button>
+        <div class="video-body">
+          <p class="video-channel">${escapeHTML(video.channel)} <span class="video-tier">${escapeHTML(tier?.title || '')}</span></p>
+          <h3>${escapeHTML(video.title)}</h3>
+          <p class="video-note">${escapeHTML(video.note)}</p>
+          ${lesson ? `<button class="secondary" type="button" data-nav="${escapeHTML(lesson.id)}">Practicar: ${escapeHTML(lesson.title)}${level ? ` · Nivel ${level.number}` : ''}</button>` : ''}
+        </div>
+      </article>`;
+  }).join('');
+
+  app.innerHTML = `
+    <section class="videos-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Aula de vídeo · ${videos.length} vídeos revisados uno a uno</div>
+        <h1>Vídeos de pronunciación</h1>
+        <p class="lead">Profesores de confianza seleccionados para acompañar cada nivel de la ruta. Cada vídeo enlaza con la lección que lo practica.</p>
+      </div>
+      <section class="note-box">
+        <h2>Cómo usarlos</h2>
+        <p>1. Mira el vídeo de tu nivel.  2. Pausa y repite en voz alta.  3. Pulsa “Practicar” para hacer la lección con audio y corrección de voz aquí mismo.</p>
+        <p class="small muted">El vídeo solo se carga cuando pulsas reproducir, así la página sigue siendo rápida.</p>
+      </section>
+      <div class="tier-tabs video-tier-tabs" role="group" aria-label="Filtrar vídeos por nivel">${tierTabsHTML()}</div>
+      <div class="video-grid">${cards || '<p class="empty-search">No hay vídeos en este nivel todavía.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Vídeos · ${list.length} disponibles`);
 }
 
 function renderRules() {
@@ -613,12 +659,27 @@ function render() {
   const hash = location.hash.replace(/^#/, '');
   if (hash === 'sounds') renderSounds();
   else if (hash === 'reglas') renderRules();
+  else if (hash === 'videos') renderVideos();
   else renderLesson();
   renderNav();
   populateVoices();
 }
 
 function handleAppClick(event) {
+  const videoPlay = event.target.closest('[data-video-play]');
+  if (videoPlay) {
+    const id = videoPlay.dataset.videoPlay;
+    if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+      const title = videoPlay.dataset.videoTitle || 'Vídeo de pronunciación';
+      const frame = document.createElement('div');
+      frame.className = 'video-frame';
+      frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="${escapeHTML(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>`;
+      videoPlay.replaceWith(frame);
+      frame.querySelector('iframe')?.focus();
+    }
+    return;
+  }
+
   const soundButton = event.target.closest('[data-speak]');
   if (soundButton) { speak(soundButton.dataset.speak); return; }
 
@@ -676,13 +737,14 @@ nav.addEventListener('click', event => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 searchInput.addEventListener('input', () => { searchTerm = searchInput.value; renderNav(); });
-document.getElementById('tierTabs').addEventListener('click', event => {
+document.addEventListener('click', event => {
   const button = event.target.closest('[data-tier]');
   if (!button) return;
   state.tier = button.dataset.tier;
   saveState();
-  renderNav();
+  render();
 });
+document.getElementById('videosBtn').addEventListener('click', () => { location.hash = 'videos'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('soundsBtn').addEventListener('click', () => { location.hash = 'sounds'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('rulesBtn').addEventListener('click', () => { location.hash = 'reglas'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('homeBtn').addEventListener('click', () => { location.hash = lessons[0].id; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });

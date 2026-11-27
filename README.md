@@ -15,7 +15,8 @@ Está pensada para hablantes de español y no necesita backend, base de datos ni
 - **Grabación local** para comparar tu voz con el modelo.
 - **Progreso guardado en el navegador** (sin cuenta ni servidor).
 - **Mapa de sonidos** como referencia rápida.
-- Total actual: **59 lecciones, 319 prácticas y 46 sonidos**.
+- **31 vídeos recomendados y verificados** de YouTube (incluido el de Marcus Carter de la tabla fonética), organizados por nivel y enlazados con la lección que los practica. Los vídeos se cargan solo al pulsar reproducir.
+- Total actual: **59 lecciones, 319 prácticas, 46 sonidos, 42 reglas y 31 vídeos**.
 
 ## Cómo usarla
 
@@ -41,7 +42,17 @@ También puedes hacer doble clic en `index.html`, pero algunos navegadores bloqu
 
 ## Ruta de aprendizaje
 
-Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación** para consultar todas las reglas organizadas por nivel.
+Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación** y **Vídeos recomendados**. El filtro de nivel funciona igual en las lecciones y en los vídeos.
+
+### Vídeos recomendados
+
+La página **Vídeos recomendados** reúne 31 vídeos revisados uno a uno (título, canal y disponibilidad confirmados con YouTube). Están repartidos en:
+
+- **Básico (10)**: tabla fonética de Marcus Carter, vocales y consonantes IPA (Rachel's English, Hadar, BBC), schwa (mmmEnglish, Emma).
+- **Medio (11)**: enlaces (Oxford Online English, Rachel's English, AccurateEnglish), formas débiles (Billie English), ritmo y entonación (Emma, English with Kim).
+- **Avanzado (10)**: flap T (Rachel's English), habla conectada y asimilación (Emma, English with Greg, Easy English with James), elisión (Oxford Online English), acento británico (Lucy), shadowing (JForrest English).
+
+Cada tarjeta muestra el canal, una nota en español y un botón **Practicar** que abre la lección correspondiente con audio y corrección de voz. Los vídeos se incrustan desde `youtube-nocookie.com` solo cuando haces clic, y YouTube puede mostrar anuncios o sus propias cookies al reproducirlos.
 
 | Nivel | Tema |
 | --- | --- |
@@ -93,6 +104,7 @@ english-phonetics-coach/
 ├── curriculum.js          # índice de niveles y lecciones
 ├── phonemes.js           # mapa de sonidos IPA
 ├── pronunciationRules.js # 42 reglas por nivel básico/medio/avanzado
+├── videoResources.js     # 31 vídeos verificados con lección asociada
 ├── content/
 │   ├── foundation.js     # niveles 0–2
 │   ├── structure.js      # niveles 3–5
@@ -108,7 +120,7 @@ english-phonetics-coach/
 npm test
 ```
 
-Comprueba sintaxis y valida que no falten niveles, lecciones, prácticas ni sonidos.
+Comprueba sintaxis y valida que no falten niveles, lecciones, prácticas, sonidos, reglas ni vídeos, y que cada vídeo apunte a una lección real de su mismo nivel.
 
 ## Publicar cambios
 

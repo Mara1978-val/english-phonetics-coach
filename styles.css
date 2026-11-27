@@ -278,6 +278,25 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
 .rule-example { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: #f4f7f8; border-radius: 10px; padding: .65rem .75rem; }
 .rule-example .practice-target, .rule-example .ipa, .rule-example p { margin: 0; }
 .rule-example .small { margin-top: .25rem; }
+.video-tier-tabs { margin: 1rem 0 1.1rem; grid-template-columns: repeat(4, minmax(0, 120px)); justify-content: start; }
+.video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.video-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.video-thumb { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #0d1b2a; cursor: pointer; aspect-ratio: 4 / 3; overflow: hidden; }
+.video-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease; }
+.video-thumb:hover img { transform: scale(1.03); }
+.play-badge { position: absolute; left: .7rem; bottom: .7rem; background: rgba(13, 27, 42, .88); color: white; font-weight: 750; font-size: .82rem; padding: .4rem .7rem; border-radius: 999px; }
+.video-thumb:hover .play-badge { background: var(--navy); }
+.video-frame { position: relative; aspect-ratio: 4 / 3; background: #000; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-body { padding: .9rem 1rem 1rem; display: grid; gap: .5rem; align-content: start; }
+.video-body h3 { font-size: 1rem; line-height: 1.35; }
+.video-channel { margin: 0; font-size: .8rem; color: var(--muted); font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
+.video-tier { display: inline-block; margin-left: .4rem; padding: .1rem .45rem; border-radius: 999px; background: #eef2f4; color: var(--navy); text-transform: none; letter-spacing: 0; }
+.video-note { margin: 0; color: var(--muted); font-size: .93rem; }
+.video-body .secondary { justify-self: start; font-weight: 700; }
+.video-card.tier-basico { border-top: 4px solid var(--green); }
+.video-card.tier-medio { border-top: 4px solid var(--orange); }
+.video-card.tier-avanzado { border-top: 4px solid var(--teal); }
 .phoneme {
   border: 1px solid var(--line);
   border-radius: 12px;

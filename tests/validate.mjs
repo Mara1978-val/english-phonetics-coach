@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { levels, lessons, lessonIds, tiers } from '../curriculum.js';
 import { phonemeList } from '../phonemes.js';
 import { pronunciationRules } from '../pronunciationRules.js';
+import { videos } from '../videoResources.js';
 
 const errors = [];
 function check(condition, message) {
@@ -80,10 +81,31 @@ for (const item of phonemeList) {
   check(item.spanish?.trim(), `Explicación vacía: ${item.symbol}`);
 }
 
+check(videos.length >= 20, `Se esperaban al menos 20 vídeos; hay ${videos.length}.`);
+const videoIds = new Set();
+for (const video of videos) {
+  const prefix = `Vídeo ${video.id}`;
+  check(/^[A-Za-z0-9_-]{11}$/.test(video.id || ''), `${prefix}: id de YouTube inválido.`);
+  check(!videoIds.has(video.id), `${prefix}: id duplicado.`);
+  videoIds.add(video.id);
+  check(video.title?.trim(), `${prefix}: falta título.`);
+  check(video.channel?.trim(), `${prefix}: falta canal.`);
+  check(video.note?.trim(), `${prefix}: falta nota en español.`);
+  check(tierIds.has(video.tier), `${prefix}: tier inválido "${video.tier}".`);
+  check(lessonIdsSet.has(video.lesson), `${prefix}: la lección "${video.lesson}" no existe.`);
+  const lesson = lessons.find(item => item.id === video.lesson);
+  const level = levels.find(item => item.id === lesson?.level);
+  check(level?.tier === video.tier, `${prefix}: el tier del vídeo no coincide con el de su lección.`);
+}
+const videosByTier = new Map(tiers.map(tier => [tier.id, videos.filter(video => video.tier === tier.id)]));
+for (const tier of tiers) {
+  check((videosByTier.get(tier.id) || []).length >= 5, `El nivel ${tier.id} necesita al menos 5 vídeos.`);
+}
+
 if (errors.length) {
   console.error('La validación ha fallado:');
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos.`);
