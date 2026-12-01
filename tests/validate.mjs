@@ -9,6 +9,7 @@ import { translateText } from '../content/translations.js';
 import { numberInfo, numberRanges } from '../content/numbers.js';
 import { auxRows, auxiliariesList, pronouns } from '../content/auxiliaries.js';
 import { questionParticles, questionCombos } from '../content/questions.js';
+import { wordImages, wordImageDataURI } from '../content/wordImages.js';
 
 const errors = [];
 function check(condition, message) {
@@ -162,10 +163,19 @@ for (const row of questionCombos) {
   check(row.ipa?.startsWith('/'), `Pregunta ${row.id}: IPA inválido.`);
 }
 
+check(wordImages.length >= 100, `Se esperaban al menos 100 láminas de palabras; hay ${wordImages.length}.`);
+check(wordImages.filter(card => card.kind === 'excepcion').length >= 10, 'Faltan láminas de excepciones.');
+assert.deepEqual(new Set(wordImages.map(card => card.id)).size, wordImages.length, 'wordImages contiene ids duplicados.');
+assert.deepEqual(new Set(wordImages.map(card => card.word.toLowerCase())).size, wordImages.length, 'wordImages contiene palabras duplicadas.');
+for (const card of wordImages) {
+  check(card.ipa?.trim() && card.rule?.trim() && card.phrase?.trim() && card.translation?.trim(), `Lámina ${card.id}: faltan campos.`);
+  check(wordImageDataURI(card).startsWith('data:image/svg+xml'), `Lámina ${card.id}: SVG inválido.`);
+}
+
 if (errors.length) {
   console.error('La validación ha fallado:');
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas, ${bankTexts.size} ejemplos únicos, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas de reglas, ${wordImages.length} láminas de palabras, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);

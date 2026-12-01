@@ -8,6 +8,7 @@ import { translateText } from './content/translations.js';
 import { numberInfo, numberRanges, randomNumber } from './content/numbers.js';
 import { auxiliariesList, auxRows, pronouns } from './content/auxiliaries.js';
 import { questionParticles, questionCombos } from './content/questions.js';
+import { wordImages, wordImageDataURI } from './content/wordImages.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -30,6 +31,7 @@ let numberValue = 42;
 let numberQuiz = null;
 let auxFilter = { aux: 'todos', pronoun: 'todos' };
 let questionFilter = { particle: 'What', aux: 'todos' };
+let wordFilter = 'todos';
 
 function loadState() {
   const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85, tier: 'todos' };
@@ -733,6 +735,44 @@ function renderQuestions() {
   setGlobalStatus(`Preguntas · ${rows.length} combinaciones`);
 }
 
+function renderWordImages() {
+  const kinds = [
+    { id: 'todos', title: 'Todas' },
+    { id: 'regla', title: 'Siguen la regla' },
+    { id: 'excepcion', title: 'Excepciones' }
+  ];
+  const tabs = kinds.map(kind => `
+    <button type="button" class="tier-tab ${wordFilter === kind.id ? 'active' : ''}" data-word-kind="${kind.id}">${escapeHTML(kind.title)}</button>`).join('');
+  const rows = wordImages.filter(card =>
+    (state.tier === 'todos' || card.tier === state.tier) &&
+    (wordFilter === 'todos' || card.kind === wordFilter)
+  );
+  const cards = rows.map(card => `
+    <article class="rule-image-card word-image-card ${card.kind === 'excepcion' ? 'is-exception' : ''}">
+      <img src="${wordImageDataURI(card)}" alt="Palabra: ${escapeHTML(card.word)}" loading="lazy">
+      <div class="rule-image-body">
+        <h3>${tip(card.word)}</h3>
+        <p class="small muted">${escapeHTML(card.rule)}${card.kind === 'excepcion' ? ' · excepción' : ''}</p>
+        <div class="actions">
+          <button class="listen" type="button" data-speak="${escapeHTML(card.word)}">Escuchar palabra</button>
+          <button class="secondary" type="button" data-speak="${escapeHTML(card.phrase)}">Escuchar frase</button>
+        </div>
+      </div>
+    </article>`).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Galería de palabras · ${rows.length} láminas</div>
+        <h1>Palabras: reglas y excepciones</h1>
+        <p class="lead">Cada imagen muestra una palabra, su IPA, la regla que sigue o si es una excepción, y una frase donde aparece. El audio pronuncia solo el inglés.</p>
+      </div>
+      <div class="tier-tabs" role="group" aria-label="Filtrar por regla o excepción">${tabs}</div>
+      <p class="small muted">Pasa el ratón por la palabra para ver su traducción. Se usan solo ejemplos únicos del banco.</p>
+      <div class="rule-image-grid">${cards || '<p class="empty-search">No hay láminas con estos filtros.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Palabras en imágenes · ${rows.length}`);
+}
+
 function phonemeExamples(item) {
   const raw = [item.example, ...(item.pairs || []).flatMap(pair => pair.split('—'))];
   return [...new Set(raw.map(word => word.trim()).filter(Boolean))];
@@ -964,6 +1004,7 @@ function render() {
   else if (hash === 'numeros') renderNumbers();
   else if (hash === 'auxiliares') renderAuxiliaries();
   else if (hash === 'preguntas') renderQuestions();
+  else if (hash === 'palabras') renderWordImages();
   else renderLesson();
   renderNav();
   populateVoices();
@@ -1041,6 +1082,8 @@ function handleAppClick(event) {
   if (auxFilterButton) { auxFilter.aux = auxFilterButton.dataset.auxFilter; renderAuxiliaries(); return; }
   const pronounFilterButton = event.target.closest('[data-pronoun-filter]');
   if (pronounFilterButton) { auxFilter.pronoun = pronounFilterButton.dataset.pronounFilter; renderAuxiliaries(); return; }
+  const wordKindButton = event.target.closest('[data-word-kind]');
+  if (wordKindButton) { wordFilter = wordKindButton.dataset.wordKind; renderWordImages(); return; }
   const particleButton = event.target.closest('[data-q-particle]');
   if (particleButton) { questionFilter.particle = particleButton.dataset.qParticle; renderQuestions(); return; }
   const questionAuxButton = event.target.closest('[data-q-aux]');
@@ -1149,7 +1192,7 @@ document.addEventListener('click', event => {
   render();
 });
 document.getElementById('videosBtn').addEventListener('click', () => { location.hash = 'videos'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-['imagenesBtn', 'bancoBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
+['imagenesBtn', 'bancoBtn', 'palabrasBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
   document.getElementById(id).addEventListener('click', () => {
     location.hash = id.replace('Btn', '');
     app.focus();

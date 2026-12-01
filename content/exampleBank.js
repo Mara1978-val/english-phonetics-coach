@@ -64,62 +64,58 @@ const exceptions = {
     { text: 'have', ipa: '/hæv/', note: 'Termina en e pero la vocal ya es corta.' },
     { text: 'love', ipa: '/lʌv/', note: 'La e final no alarga la vocal anterior.' }
   ],
-  'Vocales cortas': [
-    { text: 'put', ipa: '/pʊt/', note: 'Se escribe u pero suena /ʊ/, no /uː/.' },
-    { text: 'said', ipa: '/sed/', note: 'ai escrito suena /ɛ/.' }
+  'Vocales cortas y largas': [
+    { text: 'said', ipa: '/sed/', note: 'ai escrito suena /ɛ/, no /eɪ/.' },
+    { text: 'great', ipa: '/ɡreɪt/', note: 'ea suena /eɪ/, aunque parece corta.' }
   ],
-  'Vocales largas': [
-    { text: 'gone', ipa: '/ɡɔːn/ o /ɡɑːn/', note: 'Cambia según acento.' },
-    { text: 'been', ipa: '/bɪn/ en habla débil', note: 'La forma fuerte es /biːn/.' }
+  'Sonido ≠ letra': [
+    { text: 'colonel', ipa: '/ˈkɜːrnəl/', note: 'La escritura no permite deducir el sonido.' },
+    { text: 'debt', ipa: '/det/', note: 'La b es muda.' }
   ],
-  'Sonoras y sordas': [
-    { text: 'house', ipa: '/haʊs/ (sustantivo) — /haʊz/ (verbo)', note: 'La misma palabra cambia de sonido.' }
+  'No inventes vocales': [
+    { text: 'strengths', ipa: '/streŋθs/', note: 'Grupo final de cinco consonantes sin vocales añadidas.' }
   ],
-  'Schwa': [
-    { text: 'record', ipa: '/ˈrekərd/ (sustantivo) — /rɪˈkɔːrd/ (verbo)', note: 'El acento mueve la schwa.' }
-  ],
-  'Diptongos': [
-    { text: 'said', ipa: '/sed/', note: 'ai no siempre es diptongo.' }
-  ],
-  'La schwa en la frase': [
-    { text: 'I CAN go', ipa: '/aɪ kæn ɡoʊ/', note: 'Si es el foco, la forma es fuerte.' }
-  ],
-  'Consonantes: dónde y cómo': [
+  'Digrafos consonánticos': [
     { text: 'phone', ipa: '/foʊn/', note: 'ph suena /f/, no /p/.' }
   ],
-  'TH: dos sonidos nuevos': [
-    { text: 'clothes', ipa: '/kloʊðz/', note: 'A veces se pronuncia /kloʊz/.' }
+  'Schwa: la vocal que se esconde': [
+    { text: 'record', ipa: '/ˈrekərd/ (sustantivo) — /rɪˈkɔːrd/ (verbo)', note: 'El acento mueve la schwa.' }
   ],
-  'Plurales y -s final': [
-    { text: 'house', ipa: '/ˈhaʊzəz/', note: 'Los plurales en -s pueden añadir sílaba.' }
+  'Acento de sílaba': [
+    { text: 'photograph', ipa: '/ˈfoʊtəɡræf/', note: 'Las sílabas débiles se reducen.' }
   ],
-  'a / an: se escucha, no se ve': [
-    { text: 'an hour', ipa: '/ən ˈaʊər/', note: 'La h es muda: va después de “an”, no de “a”.' }
+  'a / an por sonido': [
+    { text: 'an hour', ipa: '/ən ˈaʊər/', note: 'La h es muda: se dice “an hour”.' }
   ],
-  'the: dos formas': [
-    { text: 'the apple', ipa: '/ði ˈæpəl/', note: 'Ante vocal, la forma es /ði/.' }
+  'the tiene dos formas': [
+    { text: 'the apple', ipa: '/ði ˈæpəl/', note: 'Ante vocal, “the” suena /ði/.' }
   ],
-  'R de enlace e intrusive r': [
-    { text: 'idea of it', ipa: '/aɪˈdiːər əv ɪt/', note: 'Aparece una R que no está en la escritura.' }
+  'Plurales: /s/, /z/ o /ɪz/': [
+    { text: 'houses', ipa: '/ˈhaʊzəz/', note: 'Terminación -s que añade sílaba.' }
   ],
-  'T americana y T británica': [
-    { text: 'button', ipa: '/ˈbʌt̬ən/ (GA)', note: 'La T entre vocales se vuelve vibrante.' },
-    { text: 'water', ipa: '/ˈwɔːtər/ (UK)', note: 'En británico puede ser glotal.' }
-  ],
-  'Asimilación: sonidos que se adaptan': [
-    { text: 'don’t you', ipa: '/ˈdoʊntʃə/', note: 'La forma cuidada es /ˈdoʊnt juː/.' }
-  ],
-  'Elisión en habla rápida': [
-    { text: 'next day', ipa: '/neks(t) deɪ/', note: 'La T se elide entre consonantes.' }
+  'Enlace consonante + vocal': [
+    { text: 'fire insurance', ipa: '/ˈfaɪr ɪnˈʃʊrəns/', note: 'Aquí aparece una R de enlace.' }
   ],
   'Formas débiles': [
-    { text: 'I CAN go', ipa: '/aɪ kæn ɡoʊ/', note: 'La forma fuerte se usa para contrastar.' }
+    { text: 'I CAN go', ipa: '/aɪ kæn ɡoʊ/', note: 'Si es el foco, la forma es fuerte.' }
+  ],
+  'TH: dos sonidos nuevos': [
+    { text: 'clothes', ipa: '/kloʊðz/', note: 'También se oye /kloʊz/ en habla rápida.' }
   ],
   'Tono: sube o baja': [
     { text: 'You are coming.', ipa: '/jər ˈkʌmɪŋ/', note: 'Con tono ascendente suena a duda.' }
   ],
-  'Los tres enlaces': [
-    { text: 'fire insurance', ipa: '/ˈfaɪr ɪnˈʃʊrəns/', note: 'Aquí aparece una R de enlace.' }
+  'Elisión en grupos difíciles': [
+    { text: 'next day', ipa: '/neks(t) deɪ/', note: 'La T se elide entre consonantes.' }
+  ],
+  'Flap T americana': [
+    { text: 'button', ipa: '/ˈbʌt̬ən/', note: 'La T entre vocales se vuelve vibrante.' }
+  ],
+  'Oclusiva glotal': [
+    { text: 'water', ipa: '/ˈwɔːʔər/ (algunos acentos británicos)', note: 'La T puede volverse oclusiva glotal.' }
+  ],
+  'R de enlace e intrusiva': [
+    { text: 'idea of it', ipa: '/aɪˈdiːər əv ɪt/', note: 'Aparece una R que no está en la escritura.' }
   ],
   'Un símbolo IPA, un sonido': [
     { text: 'nation', ipa: '/ˈneɪʃən/', note: 'ti se lee /ʃ/, igual que sh.' }
