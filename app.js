@@ -2,6 +2,12 @@ import { levels, lessons, tiers, tierOfLevel } from './curriculum.js';
 import { phonemeList } from './phonemes.js';
 import { pronunciationRules } from './pronunciationRules.js';
 import { videos } from './videoResources.js';
+import { ruleImages, ruleImageDataURI } from './content/ruleImages.js';
+import { exampleBank } from './content/exampleBank.js';
+import { translateText } from './content/translations.js';
+import { numberInfo, numberRanges, randomNumber } from './content/numbers.js';
+import { auxiliariesList, auxRows, pronouns } from './content/auxiliaries.js';
+import { questionParticles, questionCombos } from './content/questions.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -19,6 +25,11 @@ let activeRecordingButton = null;
 let activeArticle = null;
 let ownAudioURL = null;
 let speaking = false;
+let numberRange = 'tens';
+let numberValue = 42;
+let numberQuiz = null;
+let auxFilter = { aux: 'todos', pronoun: 'todos' };
+let questionFilter = { particle: 'What', aux: 'todos' };
 
 function loadState() {
   const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85, tier: 'todos' };
@@ -341,7 +352,7 @@ function renderSounds() {
       </div>
       <section class="note-box">
         <h2>Cómo usarlo</h2>
-        <p>Pulsa una palabra para escucharla. Aprende el símbolo, una palabra clave, una pareja mínima y una regla. No intentes memorizar todo el mapa antes de hablar.</p>
+        <p>Pulsa «Escuchar todos» para oír todos los ejemplos del sonido, o pulsa una palabra suelta para escucharla sola. Pasa el ratón por cada palabra para ver su traducción. La voz lee solo el inglés, no el IPA.</p>
         <p class="small muted">Sistema de referencia: inglés general (sobre todo GA). [ ] sería una transcripción más estrecha; aquí se usan transcripciones amplias. Los acentos cambian alófonos y algunas fusiones.</p>
       </section>
       <h2 class="section-title">Consonantes</h2>
@@ -456,17 +467,286 @@ function renderRules() {
   setGlobalStatus('Reglas de pronunciación');
 }
 
+function tip(text, translation) {
+  const gloss = translation || translateText(text);
+  return `<span class="has-tip" data-tip="${escapeHTML(gloss)}" title="${escapeHTML(gloss)}" tabindex="0">${escapeHTML(text)}</span>`;
+}
+
+function speakMany(texts) {
+  const list = (Array.isArray(texts) ? texts : String(texts).split('|'))
+    .map(item => String(item).trim()).filter(Boolean);
+  if (list.length) speak(list.join(', '));
+}
+
+function setInlineFeedback(id, kind, html) {
+  const node = document.getElementById(id);
+  if (!node) return;
+  node.className = `inline-feedback ${kind || ''}`;
+  node.innerHTML = html;
+}
+
+function normaliseWords(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ')
+    .split(/\s+/).map(word => word.replace(/^'+|'+$/g, '')).filter(Boolean);
+}
+
+function recognizeOnce(prompt, onResult, button, originalLabel = 'Decir y corregir') {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) { setGlobalStatus('Reconocimiento no disponible. Usa Chrome o Edge.'); return; }
+  if (!window.isSecureContext && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+    setGlobalStatus('El reconocimiento necesita HTTPS o localhost.'); return;
+  }
+  if (currentRecognition) { currentRecognition.abort(); currentRecognition = null; return; }
+  const recognition = new Recognition();
+  currentRecognition = recognition;
+  recognition.lang = state.accent;
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 3;
+  const restore = () => { if (button) { button.disabled = false; button.textContent = originalLabel; } };
+  if (button) { button.disabled = true; button.textContent = 'Escuchando…'; }
+  setGlobalStatus(prompt);
+  recognition.onresult = event => {
+    currentRecognition = null;
+    restore();
+    onResult(Array.from(event.results[0]).map(item => item.transcript));
+  };
+  recognition.onerror = event => {
+    currentRecognition = null;
+    restore();
+    setGlobalStatus(`No te he oído: ${event.error || 'error'}. Inténtalo otra vez.`);
+  };
+  recognition.onend = () => { currentRecognition = null; restore(); };
+  recognition.start();
+}
+
+function renderRuleImages() {
+  const cards = ruleImages.map(rule => `
+    <article class="rule-image-card">
+      <img src="${ruleImageDataURI(rule)}" alt="Regla visual: ${escapeHTML(rule.title)}" loading="lazy">
+      <div class="rule-image-body">
+        <h3>${escapeHTML(rule.title)}</h3>
+        <p class="small muted">${tip(rule.examples.join(' · '))}</p>
+        <button class="primary" type="button" data-speak-many="${escapeHTML(rule.examples.join('|'))}">Escuchar ejemplos</button>
+      </div>
+    </article>`).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Referencia visual · ${ruleImages.length} láminas</div>
+        <h1>Reglas en imágenes</h1>
+        <p class="lead">Láminas creadas para esta web con la regla, su IPA y ejemplos. Pulsa «Escuchar ejemplos» para oír las palabras en inglés.</p>
+      </div>
+      <section class="note-box">
+        <h2>Escucha sin leer símbolos</h2>
+        <p>El botón pronuncia solo las palabras en inglés: no dice las barras ni los símbolos IPA en voz alta. Pasa el ratón por un ejemplo para ver su traducción.</p>
+      </section>
+      <div class="rule-image-grid">${cards}</div>
+    </section>`;
+  setGlobalStatus('Reglas en imágenes');
+}
+
+function renderExampleBank() {
+  const entries = exampleBank.filter(entry => state.tier === 'todos' || entry.tier === state.tier);
+  const tiersTitle = tiers.find(item => item.id === state.tier)?.title || 'Todo';
+  const items = entries.map(entry => {
+    const all = [...entry.examples, ...entry.exceptions];
+    const row = item => `
+      <div class="bank-row">
+        <div>${tip(item.text)}</div>
+        <div class="ipa">${escapeHTML(item.ipa)}</div>
+        <div>${tip(item.phrase)}</div>
+        <div class="small">${escapeHTML(item.note || '—')}</div>
+      </div>`;
+    return `
+      <details class="bank-item tier-${escapeHTML(entry.tier)}">
+        <summary><strong>${escapeHTML(entry.rule)}</strong> <span class="tag">${entry.examples.length} ejemplos${entry.exceptions.length ? ` · ${entry.exceptions.length} excepciones` : ''}</span></summary>
+        <p>${escapeHTML(entry.statement)}</p>
+        <div class="bank-table">
+          <div class="bank-row bank-head"><div>Inglés (hover = traducción)</div><div>IPA</div><div>Frase en contexto</div><div>Nota</div></div>
+          ${entry.examples.map(row).join('')}
+        </div>
+        ${entry.exceptions.length ? `<h4>Excepciones</h4><div class="bank-table">${entry.exceptions.map(row).join('')}</div>` : ''}
+        <button class="secondary" type="button" data-speak-many="${escapeHTML(all.map(item => item.text).join('|'))}">Escuchar todos los ejemplos</button>
+      </details>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Banco de ejemplos · ${tiersTitle}</div>
+        <h1>Ejemplos, frases y excepciones</h1>
+        <p class="lead">Una norma, varios ejemplos con su IPA, una frase donde se usa y las excepciones. Pasa el ratón por el texto inglés para ver la traducción.</p>
+      </div>
+      <p class="small muted">Los ejemplos repetidos se han eliminado. La voz lee solo el inglés, nunca los símbolos IPA.</p>
+      <div class="bank-list">${items || '<p class="empty-search">No hay ejemplos en este nivel.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Banco de ejemplos · ${entries.length} normas`);
+}
+
+function makeNumberQuiz() {
+  const answer = randomNumber(numberRange);
+  const range = numberRanges.find(item => item.id === numberRange);
+  const options = new Set([answer]);
+  const step = Math.max(1, Math.floor((range.max - range.min) / 10));
+  let guard = 0;
+  while (options.size < 4 && guard++ < 100) {
+    const delta = Math.floor(Math.random() * (step * 6 + 1)) - step * 3;
+    const candidate = Math.max(range.min, Math.min(range.max, answer + delta));
+    if (candidate !== answer) options.add(candidate);
+  }
+  return { answer, options: [...options].sort(() => Math.random() - 0.5) };
+}
+
+function renderNumbers() {
+  const info = numberInfo(numberValue);
+  const quizInfo = numberQuiz ? numberInfo(numberQuiz.answer) : null;
+  const rangeTabs = numberRanges.map(range => `
+    <button type="button" class="tier-tab ${numberRange === range.id ? 'active' : ''}" data-num-range="${range.id}">${escapeHTML(range.title)}</button>`).join('');
+  const quiz = numberQuiz ? `
+    <section class="card" aria-labelledby="quiz-title">
+      <h2 id="quiz-title">Adivina qué número se dice</h2>
+      <p class="small muted">Escucha y elige el número correcto. Después inténtalo tú con el micrófono.</p>
+      <button class="primary" type="button" data-speak="${escapeHTML(quizInfo.words)}">Escuchar el número oculto</button>
+      <div class="quiz-options">
+        ${numberQuiz.options.map(option => `<button class="secondary" type="button" data-guess="${option}">${option}</button>`).join('')}
+      </div>
+      <div id="numberQuizFeedback" class="inline-feedback"></div>
+    </section>` : `
+    <section class="card">
+      <h2>Juego de adivinanza</h2>
+      <p class="small muted">La web dirá un número y tendrás que elegir cuál es entre cuatro opciones.</p>
+      <button class="primary" type="button" data-quiz-new="1">Empezar reto</button>
+    </section>`;
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Práctica · números hasta 3 cifras</div>
+        <h1>Números: leer, decir y adivinar</h1>
+        <p class="lead">Del 0 al 999. Escucha, repite con corrección y juega a reconocer el número que se dice.</p>
+      </div>
+      <div class="tier-tabs" role="group" aria-label="Rango de números">${rangeTabs}</div>
+      <section class="card">
+        <label for="numberInput">Elige un número (0–999)</label>
+        <div class="number-controls">
+          <input id="numberInput" type="number" min="0" max="999" step="1" value="${numberValue}">
+          <button class="secondary" type="button" data-num-show="1">Mostrar y escuchar</button>
+        </div>
+        <p class="number-display" lang="en">${tip(info.words)}</p>
+        <p class="ipa">${escapeHTML(info.ipa)}</p>
+        ${info.ukNote ? `<p class="small muted">${escapeHTML(info.ukNote)}</p>` : ''}
+        <div class="actions">
+          <button class="listen" type="button" data-speak="${escapeHTML(info.words)}">Escuchar</button>
+          <button class="speak" type="button" data-check-number="1" data-label="Decir y corregir">Decir y corregir</button>
+        </div>
+        <div id="numberFeedback" class="inline-feedback"></div>
+      </section>
+      ${quiz}
+    </section>`;
+  setGlobalStatus(`Números · ${info.value}`);
+}
+
+function renderAuxiliaries() {
+  const auxTabs = ['todos', ...new Set(auxRows.map(row => row.auxId))].map(id => {
+    const label = id === 'todos' ? 'Todos' : (auxiliariesList.find(aux => aux.id === id)?.name || id);
+    return `<button type="button" class="tier-tab ${auxFilter.aux === id ? 'active' : ''}" data-aux-filter="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
+  }).join('');
+  const pronounTabs = ['todos', ...pronouns.map(pronoun => pronoun.word)].map(word => `
+    <button type="button" class="tier-tab ${auxFilter.pronoun === word ? 'active' : ''}" data-pronoun-filter="${escapeHTML(word)}">${word === 'todos' ? 'Todos' : escapeHTML(word)}</button>`).join('');
+  const rows = auxRows.filter(row =>
+    (auxFilter.aux === 'todos' || row.auxId === auxFilter.aux) &&
+    (auxFilter.pronoun === 'todos' || row.pronoun === auxFilter.pronoun)
+  );
+  const table = rows.map(row => `
+    <article class="grammar-row">
+      <div class="grammar-head">
+        <div><strong>${escapeHTML(row.auxName)}</strong> + ${escapeHTML(row.pronoun)} <span class="small muted">(${escapeHTML(row.pronounEs)})</span></div>
+        <div class="ipa">${escapeHTML(row.chunkIpa)}</div>
+      </div>
+      <p class="small">${escapeHTML(row.use)}</p>
+      <div class="grammar-examples">
+        <div>${tip(row.statement)} <span class="ipa">${escapeHTML(row.statementIpa)}</span></div>
+        <div>${tip(row.question)} <span class="ipa">${escapeHTML(row.questionIpa)}</span></div>
+      </div>
+      <div class="actions">
+        <button class="listen" type="button" data-speak="${escapeHTML(row.statement)}">Escuchar</button>
+        <button class="speak" type="button" data-check-aux="${escapeHTML(row.id)}" data-label="Decir y corregir">Decir y corregir</button>
+        <button class="secondary" type="button" data-ask-example="${escapeHTML(row.id)}" data-label="Pedir ejemplo">Pedir ejemplo</button>
+      </div>
+      <div id="fb-${escapeHTML(row.id)}" class="inline-feedback"></div>
+    </article>`).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Gramática audible · ${auxRows.length} combinaciones</div>
+        <h1>Auxiliares con cada pronombre</h1>
+        <p class="lead">Para qué sirve cada auxiliar, cómo suena unido al pronombre, ejemplos en frase y práctica con micrófono.</p>
+      </div>
+      <div class="tier-tabs grammar-tabs" role="group" aria-label="Filtrar auxiliares">${auxTabs}</div>
+      <div class="tier-tabs grammar-tabs" role="group" aria-label="Filtrar pronombres">${pronounTabs}</div>
+      <p class="small muted">Mostrando ${rows.length} de ${auxRows.length} combinaciones. Las formas débiles son aproximadas.</p>
+      <div class="grammar-list">${table || '<p class="empty-search">No hay combinaciones con ese filtro.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Auxiliares · ${rows.length} combinaciones`);
+}
+
+function renderQuestions() {
+  const particleTabs = ['Todas', ...questionParticles.map(item => item.word)].map(word => `
+    <button type="button" class="tier-tab ${questionFilter.particle === word ? 'active' : ''}" data-q-particle="${escapeHTML(word)}">${escapeHTML(word)}</button>`).join('');
+  const auxIds = ['todos', ...new Set(questionCombos.map(item => item.auxId))];
+  const auxTabs = auxIds.map(id => {
+    const label = id === 'todos' ? 'Todos los auxiliares' : (auxiliariesList.find(aux => aux.id === id)?.name || id);
+    return `<button type="button" class="tier-tab ${questionFilter.aux === id ? 'active' : ''}" data-q-aux="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
+  }).join('');
+  const particle = questionParticles.find(item => item.word === questionFilter.particle);
+  const rows = questionCombos.filter(item =>
+    (questionFilter.particle === 'Todas' || item.particle === questionFilter.particle) &&
+    (questionFilter.aux === 'todos' || item.auxId === questionFilter.aux)
+  );
+  const table = rows.map(row => `
+    <div class="question-row">
+      <div><strong>${tip(row.chunk)}</strong> <span class="ipa">${escapeHTML(row.ipa)}</span></div>
+      <div class="small">${tip(row.example)}</div>
+      <div class="actions">
+        <button class="listen" type="button" data-speak="${escapeHTML(row.chunk)}">Escuchar</button>
+        <button class="speak" type="button" data-check-question="${escapeHTML(row.id)}" data-label="Decir y corregir">Decir y corregir</button>
+      </div>
+      <div id="q-${escapeHTML(row.id)}" class="inline-feedback"></div>
+    </div>`).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Preguntas · ${questionCombos.length} combinaciones posibles</div>
+        <h1>Partículas interrogativas + pronombre + auxiliar</h1>
+        <p class="lead">Todas las combinaciones gramaticales: partícula, auxiliar y pronombre unidos en habla conectada.</p>
+      </div>
+      ${particle ? `<section class="note-box"><h2>${escapeHTML(particle.word)}</h2><p>Se usa para ${escapeHTML(particle.use)}. Al unirse al auxiliar, las palabras pequeñas se reducen.</p></section>` : ''}
+      <div class="tier-tabs grammar-tabs" role="group" aria-label="Partícula interrogativa">${particleTabs}</div>
+      <div class="tier-tabs grammar-tabs" role="group" aria-label="Auxiliar de la pregunta">${auxTabs}</div>
+      <p class="small muted">Mostrando ${rows.length} de ${questionCombos.length} combinaciones. Pasa el ratón para traducir; la voz lee solo el inglés.</p>
+      <div class="question-list">${table || '<p class="empty-search">No hay combinaciones con ese filtro.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Preguntas · ${rows.length} combinaciones`);
+}
+
+function phonemeExamples(item) {
+  const raw = [item.example, ...(item.pairs || []).flatMap(pair => pair.split('—'))];
+  return [...new Set(raw.map(word => word.trim()).filter(Boolean))];
+}
+
 function renderPhoneme(item) {
+  const examples = phonemeExamples(item);
   return `
     <article class="phoneme">
       <div class="phoneme-top">
         <div><span class="symbol">${escapeHTML(item.symbol)}</span><div class="tag">${escapeHTML(item.name)} · ${escapeHTML(item.type)}</div></div>
-        <button class="secondary" type="button" data-speak="${escapeHTML(item.example)}">Escuchar</button>
+        <button class="secondary" type="button" data-speak-many="${escapeHTML(examples.join('|'))}">Escuchar todos (${examples.length})</button>
       </div>
       <p><strong lang="en">${escapeHTML(item.example)}</strong></p>
+      <div class="example-chips">
+        ${examples.map(word => `<button class="word-chip" type="button" data-speak="${escapeHTML(word)}" title="${escapeHTML(translateText(word))}">${escapeHTML(word)}</button>`).join('')}
+      </div>
       <p class="small">${escapeHTML(item.spanish)}</p>
       <p class="small muted">${escapeHTML(item.tip)}</p>
-      ${item.pairs.length ? `<div class="pair-list">${item.pairs.map(pair => `<span>${escapeHTML(pair)}</span>`).join('')}</div>` : ''}
     </article>`;
 }
 
@@ -674,6 +954,11 @@ function render() {
   if (hash === 'sounds') renderSounds();
   else if (hash === 'reglas') renderRules();
   else if (hash === 'videos') renderVideos();
+  else if (hash === 'imagenes') renderRuleImages();
+  else if (hash === 'banco') renderExampleBank();
+  else if (hash === 'numeros') renderNumbers();
+  else if (hash === 'auxiliares') renderAuxiliaries();
+  else if (hash === 'preguntas') renderQuestions();
   else renderLesson();
   renderNav();
   populateVoices();
@@ -691,6 +976,105 @@ function handleAppClick(event) {
       videoPlay.replaceWith(frame);
       frame.querySelector('iframe')?.focus();
     }
+    return;
+  }
+
+  const manyButton = event.target.closest('[data-speak-many]');
+  if (manyButton) { speakMany(manyButton.dataset.speakMany); return; }
+
+  const rangeButton = event.target.closest('[data-num-range]');
+  if (rangeButton) {
+    numberRange = rangeButton.dataset.numRange;
+    numberValue = randomNumber(numberRange);
+    numberQuiz = null;
+    renderNumbers();
+    return;
+  }
+
+  const showNumber = event.target.closest('[data-num-show]');
+  if (showNumber) {
+    const input = document.getElementById('numberInput');
+    numberValue = Math.max(0, Math.min(999, Math.round(Number(input?.value) || 0)));
+    numberQuiz = null;
+    renderNumbers();
+    speak(numberInfo(numberValue).words);
+    return;
+  }
+
+  const newQuiz = event.target.closest('[data-quiz-new]');
+  if (newQuiz) {
+    numberQuiz = makeNumberQuiz();
+    renderNumbers();
+    speak(numberInfo(numberQuiz.answer).words);
+    return;
+  }
+
+  const guess = event.target.closest('[data-guess]');
+  if (guess && numberQuiz) {
+    const value = Number(guess.dataset.guess);
+    if (value === numberQuiz.answer) {
+      setInlineFeedback('numberQuizFeedback', 'good', `¡Correcto! El número era ${numberQuiz.answer}.`);
+    } else {
+      setInlineFeedback('numberQuizFeedback', 'bad', `No era ${value}. Vuelve a escuchar: era ${numberQuiz.answer}.`);
+      speak(numberInfo(numberQuiz.answer).words);
+    }
+    return;
+  }
+
+  const checkNumber = event.target.closest('[data-check-number]');
+  if (checkNumber) {
+    const target = numberInfo(numberValue).words;
+    recognizeOnce('Di el número en inglés…', alternatives => {
+      const best = alternatives.map(text => evaluateSpeech(target, text)).sort((a, b) => b.score - a.score)[0];
+      setInlineFeedback('numberFeedback', best.score >= 85 ? 'good' : best.score >= 50 ? 'partial' : 'bad',
+        `<p><strong>Objetivo:</strong> ${escapeHTML(target)} · <strong>Puntuación aproximada:</strong> ${best.score}%</p><p>He oído: “${escapeHTML(best.recognized || 'nada')}”.</p>`);
+    }, checkNumber, checkNumber.dataset.label || 'Decir y corregir');
+    return;
+  }
+
+  const auxFilterButton = event.target.closest('[data-aux-filter]');
+  if (auxFilterButton) { auxFilter.aux = auxFilterButton.dataset.auxFilter; renderAuxiliaries(); return; }
+  const pronounFilterButton = event.target.closest('[data-pronoun-filter]');
+  if (pronounFilterButton) { auxFilter.pronoun = pronounFilterButton.dataset.pronounFilter; renderAuxiliaries(); return; }
+  const particleButton = event.target.closest('[data-q-particle]');
+  if (particleButton) { questionFilter.particle = particleButton.dataset.qParticle; renderQuestions(); return; }
+  const questionAuxButton = event.target.closest('[data-q-aux]');
+  if (questionAuxButton) { questionFilter.aux = questionAuxButton.dataset.qAux; renderQuestions(); return; }
+
+  const checkAux = event.target.closest('[data-check-aux]');
+  if (checkAux) {
+    const row = auxRows.find(item => item.id === checkAux.dataset.checkAux);
+    if (row) recognizeOnce(`Di: ${row.statement}`, alternatives => {
+      const best = alternatives.map(text => evaluateSpeech(row.statement, text)).sort((a, b) => b.score - a.score)[0];
+      setInlineFeedback(`fb-${row.id}`, best.score >= 85 ? 'good' : best.score >= 50 ? 'partial' : 'bad',
+        `<p><strong>Objetivo:</strong> ${escapeHTML(row.statement)} · <strong>${best.score}%</strong></p><p>He oído: “${escapeHTML(best.recognized || 'nada')}”.</p>`);
+    }, checkAux, checkAux.dataset.label || 'Decir y corregir');
+    return;
+  }
+
+  const askExample = event.target.closest('[data-ask-example]');
+  if (askExample) {
+    const row = auxRows.find(item => item.id === askExample.dataset.askExample);
+    if (row) recognizeOnce(`Di una frase con “${row.pronoun} ${row.form}”…`, alternatives => {
+      const transcript = alternatives[0] || '';
+      const words = normaliseWords(transcript);
+      const hasPronoun = words.includes(row.pronoun.toLowerCase());
+      const hasAux = words.includes(row.form.toLowerCase());
+      const ok = hasPronoun && hasAux && words.length >= 3;
+      setInlineFeedback(`fb-${row.id}`, ok ? 'good' : 'partial',
+        `<p>He oído: “${escapeHTML(transcript || 'nada')}”.</p><p>${ok ? 'Buen ejemplo: usas el pronombre y el auxiliar correctos.' : `Necesito oír “${escapeHTML(row.pronoun)} ${escapeHTML(row.form)}” en tu frase.`}</p><p class="small">Modelo: ${escapeHTML(row.statement)}</p>`);
+    }, askExample, askExample.dataset.label || 'Pedir ejemplo');
+    return;
+  }
+
+  const checkQuestion = event.target.closest('[data-check-question]');
+  if (checkQuestion) {
+    const row = questionCombos.find(item => item.id === checkQuestion.dataset.checkQuestion);
+    if (row) recognizeOnce(`Di: ${row.chunk}`, alternatives => {
+      const best = alternatives.map(text => evaluateSpeech(row.chunk, text)).sort((a, b) => b.score - a.score)[0];
+      setInlineFeedback(`q-${row.id}`, best.score >= 85 ? 'good' : best.score >= 50 ? 'partial' : 'bad',
+        `<p><strong>Objetivo:</strong> ${escapeHTML(row.chunk)} · <strong>${best.score}%</strong></p><p>He oído: “${escapeHTML(best.recognized || 'nada')}”.</p>`);
+    }, checkQuestion, checkQuestion.dataset.label || 'Decir y corregir');
     return;
   }
 
@@ -731,6 +1115,7 @@ app.addEventListener('click', handleAppClick);
 app.addEventListener('change', event => {
   if (event.target.id === 'accentSelect') { state.accent = event.target.value; saveState(); }
   if (event.target.id === 'voiceSelect') { state.voiceURI = event.target.value; saveState(); }
+  if (event.target.id === 'numberInput') { numberValue = Math.max(0, Math.min(999, Math.round(Number(event.target.value) || 0))); }
 });
 app.addEventListener('input', event => {
   if (event.target.id !== 'rateInput') return;
@@ -759,6 +1144,13 @@ document.addEventListener('click', event => {
   render();
 });
 document.getElementById('videosBtn').addEventListener('click', () => { location.hash = 'videos'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+['imagenesBtn', 'bancoBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
+  document.getElementById(id).addEventListener('click', () => {
+    location.hash = id.replace('Btn', '');
+    app.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
 document.getElementById('soundsBtn').addEventListener('click', () => { location.hash = 'sounds'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('rulesBtn').addEventListener('click', () => { location.hash = 'reglas'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 document.getElementById('homeBtn').addEventListener('click', () => { location.hash = lessons[0].id; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });

@@ -3,6 +3,12 @@ import { levels, lessons, lessonIds, tiers } from '../curriculum.js';
 import { phonemeList } from '../phonemes.js';
 import { pronunciationRules } from '../pronunciationRules.js';
 import { videos } from '../videoResources.js';
+import { ruleImages, ruleImageDataURI } from '../content/ruleImages.js';
+import { exampleBank } from '../content/exampleBank.js';
+import { translateText } from '../content/translations.js';
+import { numberInfo, numberRanges } from '../content/numbers.js';
+import { auxRows, auxiliariesList, pronouns } from '../content/auxiliaries.js';
+import { questionParticles, questionCombos } from '../content/questions.js';
 
 const errors = [];
 function check(condition, message) {
@@ -85,6 +91,10 @@ for (const item of phonemeList) {
   check(item.symbol?.startsWith('/'), `Símbolo inválido: ${item.symbol}`);
   check(item.example?.trim(), `Ejemplo vacío: ${item.symbol}`);
   check(item.spanish?.trim(), `Explicación vacía: ${item.symbol}`);
+  for (const pair of item.pairs || []) {
+    const sides = pair.split('—').map(part => part.trim().toLowerCase());
+    check(sides[0] !== sides[1], `Par repetido en ${item.symbol}: ${pair}`);
+  }
 }
 
 check(videos.length >= 20, `Se esperaban al menos 20 vídeos; hay ${videos.length}.`);
@@ -108,10 +118,54 @@ for (const tier of tiers) {
   check((videosByTier.get(tier.id) || []).length >= 5, `El nivel ${tier.id} necesita al menos 5 vídeos.`);
 }
 
+check(ruleImages.length >= 10, `Se esperaban al menos 10 láminas; hay ${ruleImages.length}.`);
+for (const rule of ruleImages) {
+  check(rule.title?.trim() && rule.statement?.trim() && rule.ipa?.trim(), `Lámina ${rule.id}: faltan campos.`);
+  check(Array.isArray(rule.examples) && rule.examples.length >= 3, `Lámina ${rule.id}: necesita al menos 3 ejemplos.`);
+  check(ruleImageDataURI(rule).startsWith('data:image/svg+xml'), `Lámina ${rule.id}: SVG inválido.`);
+}
+
+check(exampleBank.length >= 40, `Se esperaban al menos 40 normas en el banco; hay ${exampleBank.length}.`);
+const bankTexts = new Set();
+for (const entry of exampleBank) {
+  for (const item of [...entry.examples, ...entry.exceptions]) {
+    const key = item.text.toLowerCase();
+    check(!bankTexts.has(key), `Ejemplo repetido en el banco: ${item.text}`);
+    bankTexts.add(key);
+    check(item.ipa?.trim() && item.phrase?.trim(), `Banco: example without IPA or phrase (${item.text}).`);
+    check(item.translation?.trim() && item.phraseTranslation?.trim(), `Banco: falta traducción para "${item.text}".`);
+  }
+}
+check(translateText('cat') === 'gato', 'El diccionario de traducciones no funciona.');
+
+for (const n of [0, 9, 10, 19, 20, 99, 100, 257, 999]) {
+  const info = numberInfo(n);
+  check(info.value === n, `Número ${n}: valor incorrecto.`);
+  check(info.words?.trim() && info.ipa?.trim(), `Número ${n}: faltan palabras o IPA.`);
+}
+check(numberRanges.length === 4, 'Faltan rangos de números.');
+
+check(auxiliariesList.length >= 14, `Se esperaban al menos 14 auxiliares; hay ${auxiliariesList.length}.`);
+check(pronouns.length === 7, 'Faltan pronombres personales.');
+check(auxRows.length >= 90, `Se esperaban al menos 90 combinaciones de auxiliar; hay ${auxRows.length}.`);
+assert.deepEqual(new Set(auxRows.map(row => row.id)).size, auxRows.length, 'auxRows contiene ids duplicados.');
+for (const row of auxRows) {
+  check(row.form?.trim() && row.auxIpa?.trim() && row.use?.trim(), `Auxiliar ${row.id}: faltan campos.`);
+  check(row.statement?.includes(row.form) && row.question?.includes(row.pronoun), `Auxiliar ${row.id}: ejemplos incoherentes.`);
+}
+
+check(questionParticles.length === 8, 'Faltan partículas interrogativas.');
+check(questionCombos.length >= 500, `Se esperaban al menos 500 combinaciones de pregunta; hay ${questionCombos.length}.`);
+assert.deepEqual(new Set(questionCombos.map(row => row.id)).size, questionCombos.length, 'questionCombos contiene ids duplicados.');
+for (const row of questionCombos) {
+  check(row.chunk?.includes(row.form) && row.chunk?.includes(row.pronoun), `Pregunta ${row.id}: combinación incoherente.`);
+  check(row.ipa?.startsWith('/'), `Pregunta ${row.id}: IPA inválido.`);
+}
+
 if (errors.length) {
   console.error('La validación ha fallado:');
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas, ${bankTexts.size} ejemplos únicos, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);

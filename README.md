@@ -17,7 +17,14 @@ Está pensada para hablantes de español y no necesita backend, base de datos ni
 - **Mapa de sonidos** como referencia rápida.
 - **31 vídeos recomendados y verificados** de YouTube (incluido el de Marcus Carter de la tabla fonética), organizados por nivel y enlazados con la lección que los practica. Los vídeos se cargan solo al pulsar reproducir.
 - **11 lecciones nuevas creadas a partir de los vídeos**, con 71 prácticas de audio y corrección, y **11 reglas nuevas** derivadas de sus explicaciones.
-- Total actual: **70 lecciones, 390 prácticas, 46 sonidos, 53 reglas y 31 vídeos**.
+- **12 láminas visuales de reglas** generadas en SVG, con botón que pronuncia solo los ejemplos en inglés (nunca lee el IPA en voz alta).
+- **Banco de ejemplos** con 103 ejemplos únicos, su IPA, una frase en contexto, excepciones y **traducción al pasar el ratón**.
+- **Mapa de sonidos con todos los ejemplos**: botón «Escuchar todos» por fonema y palabra suelta con traducción al hover.
+- **Números del 0 al 999**: lectura con IPA, «Decir y corregir» con micrófono y juego de «adivina qué número se dice».
+- **100 combinaciones de auxiliar + pronombre**: para qué se usa cada una, forma débil, ejemplo, escucha, corrección y «Pedir ejemplo» que comprueba tu frase.
+- **800 combinaciones de pregunta** (partícula interrogativa + auxiliar + pronombre), todas escuchables y con corrección.
+- Sin ejemplos repetidos: los pares idénticos del mapa y los ejemplos duplicados del banco se eliminan automáticamente.
+- Total actual: **70 lecciones, 390 prácticas, 46 sonidos, 53 reglas, 31 vídeos, 12 láminas, 103 ejemplos, 100 combinaciones de auxiliar y 800 preguntas**.
 
 ## Cómo usarla
 
@@ -43,7 +50,18 @@ También puedes hacer doble clic en `index.html`, pero algunos navegadores bloqu
 
 ## Ruta de aprendizaje
 
-Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación** y **Vídeos recomendados**. El filtro de nivel funciona igual en las lecciones y en los vídeos.
+Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación**, **Vídeos recomendados**, **Reglas en imágenes**, **Banco de ejemplos**, **Números (0–999)**, **Auxiliares y pronombres** y **Preguntas: todas las uniones**. El filtro de nivel funciona igual en lecciones, vídeos y banco de ejemplos.
+
+En todas las secciones nuevas el botón de escucha **solo pronuncia inglés**: nunca lee las barras ni los símbolos IPA en voz alta. Para ver la traducción, pasa el ratón por el texto inglés (o enfócalo con el teclado).
+
+### Herramientas nuevas
+
+- **Reglas en imágenes**: 12 láminas SVG propias, con regla, IPA y ejemplos. Pulsa «Escuchar ejemplos» para oírlos.
+- **Banco de ejemplos**: 103 ejemplos únicos (los duplicados se descartan), con IPA, frase en contexto, excepciones y glosa al hover.
+- **Mapa de sonidos**: cada fonema tiene «Escuchar todos» y una ficha por palabra; ya no se oye una sola palabra.
+- **Números**: escribe un número del 0 al 999, escúchalo, dilo con corrección y juega a adivinar cuál se dice entre cuatro opciones.
+- **Auxiliares y pronombres**: 100 combinaciones con su uso, forma débil, frase afirmativa e interrogativa, escucha, corrección y un botón «Pedir ejemplo» que comprueba si tu frase contiene el pronombre y el auxiliar pedidos.
+- **Preguntas**: 800 combinaciones de partícula interrogativa + auxiliar + pronombre, filtrables y escuchables.
 
 ### Vídeos recomendados
 
@@ -123,15 +141,21 @@ english-phonetics-coach/
 ├── styles.css            # estilos responsive
 ├── app.js                # audio, reconocimiento, progreso, interfaz
 ├── curriculum.js          # índice de niveles y lecciones
-├── phonemes.js           # mapa de sonidos IPA
-├── pronunciationRules.js # 42 reglas por nivel básico/medio/avanzado
+├── phonemes.js           # mapa de sonidos IPA (pares sin duplicados)
+├── pronunciationRules.js # 53 reglas por nivel básico/medio/avanzado
 ├── videoResources.js     # 31 vídeos verificados con lección asociada
 ├── content/
 │   ├── foundation.js     # niveles 0–2
 │   ├── structure.js      # niveles 3–5
 │   ├── speaking.js       # niveles 6–9
 │   ├── native.js         # niveles 10–11
-│   └── videoLab.js       # 11 lecciones creadas desde los vídeos
+│   ├── videoLab.js       # 11 lecciones creadas desde los vídeos
+│   ├── ruleImages.js     # 12 láminas SVG de reglas
+│   ├── exampleBank.js    # banco de ejemplos, frases y excepciones
+│   ├── translations.js   # glosas para el hover
+│   ├── numbers.js        # números 0–999 con IPA
+│   ├── auxiliaries.js    # 100 combinaciones auxiliar + pronombre
+│   └── questions.js      # 800 combinaciones de pregunta
 ├── tests/validate.mjs    # validación de contenidos
 └── .github/workflows/pages.yml
 ```
