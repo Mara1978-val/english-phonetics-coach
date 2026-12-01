@@ -541,6 +541,11 @@ function renderRuleImages() {
         <h2>Escucha sin leer símbolos</h2>
         <p>El botón pronuncia solo las palabras en inglés: no dice las barras ni los símbolos IPA en voz alta. Pasa el ratón por un ejemplo para ver su traducción.</p>
       </section>
+      <section class="card source-link">
+        <h2>¿Buscabas las láminas originales?</h2>
+        <p class="small muted">Estas láminas son propias. No copiamos las imágenes de otros creadores, pero puedes abrir la página oficial de <strong>Phonics with Fun</strong> en Facebook para ver las suyas.</p>
+        <a class="primary" href="https://www.facebook.com/phonicswithfunn" target="_blank" rel="noopener noreferrer">Ver láminas originales en Facebook ↗</a>
+      </section>
       <div class="rule-image-grid">${cards}</div>
     </section>`;
   setGlobalStatus('Reglas en imágenes');

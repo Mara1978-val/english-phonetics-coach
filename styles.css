@@ -322,6 +322,7 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
   pointer-events: none;
 }
 .rule-image-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.source-link a.primary { display: inline-block; text-decoration: none; }
 .rule-image-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .rule-image-card img { width: 100%; height: auto; display: block; background: #f7fafc; }
 .rule-image-body { padding: .85rem 1rem 1rem; display: grid; gap: .5rem; }

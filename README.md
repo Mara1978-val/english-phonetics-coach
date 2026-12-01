@@ -56,7 +56,7 @@ En todas las secciones nuevas el botón de escucha **solo pronuncia inglés**: n
 
 ### Herramientas nuevas
 
-- **Reglas en imágenes**: 12 láminas SVG propias, con regla, IPA y ejemplos. Pulsa «Escuchar ejemplos» para oírlos.
+- **Reglas en imágenes**: 12 láminas SVG propias, con regla, IPA y ejemplos. Pulsa «Escuchar ejemplos» para oírlos. Incluyen un enlace a la página oficial de Phonics with Fun en Facebook por si quieres ver las láminas originales (no se copian sus imágenes).
 - **Banco de ejemplos**: 103 ejemplos únicos (los duplicados se descartan), con IPA, frase en contexto, excepciones y glosa al hover.
 - **Mapa de sonidos**: cada fonema tiene «Escuchar todos» y una ficha por palabra; ya no se oye una sola palabra.
 - **Números**: escribe un número del 0 al 999, escúchalo, dilo con corrección y juega a adivinar cuál se dice entre cuatro opciones.
