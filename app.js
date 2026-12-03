@@ -10,7 +10,6 @@ import { auxiliariesList, auxRows, pronouns } from './content/auxiliaries.js';
 import { questionParticles, questionCombos } from './content/questions.js';
 import { wordImages, wordImageDataURI } from './content/wordImages.js';
 import { photoCards, photoCategories } from './content/photoCards.js';
-import { temariUnits, temariTopics, temariQuestions } from './content/temariBat1.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -35,24 +34,6 @@ let auxFilter = { aux: 'todos', pronoun: 'todos' };
 let questionFilter = { particle: 'What', aux: 'todos' };
 let wordFilter = 'todos';
 let photoFilter = 'todos';
-const TEMARI_KEY = 'english-phonetics-coach-temari-v1';
-let temariState = loadTemariState();
-let temariTab = 'teoria';
-let temariUnit = 'todos';
-let temariQuiz = null;
-
-function loadTemariState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(TEMARI_KEY) || 'null');
-    if (!saved || typeof saved !== 'object') return { points: 0, done: {} };
-    return {
-      points: Math.max(0, Math.round(Number(saved.points) || 0)),
-      done: saved.done && typeof saved.done === 'object' ? saved.done : {}
-    };
-  } catch { return { points: 0, done: {} }; }
-}
-function saveTemariState() { localStorage.setItem(TEMARI_KEY, JSON.stringify(temariState)); }
-
 function loadState() {
   const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85, tier: 'todos' };
   try {
@@ -755,136 +736,6 @@ function renderQuestions() {
   setGlobalStatus(`Preguntas · ${rows.length} combinaciones`);
 }
 
-function shuffleList(list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function temariLevel() {
-  if (temariState.points >= 80) return 'Master 👑';
-  if (temariState.points >= 40) return 'Avanzado 🚀';
-  if (temariState.points >= 15) return 'Intermedio 🌿';
-  return 'Principiante 🌱';
-}
-
-function temariFilteredQuestions() {
-  return temariUnit === 'todos'
-    ? temariQuestions
-    : temariQuestions.filter(question => question.unitId === temariUnit);
-}
-
-function renderTemari() {
-  const tabs = [
-    ['teoria', '📘 Teoría'], ['practica', '🎯 Práctica'], ['banco', '📚 Banco de ejercicios'],
-    ['listening', '🔊 Listening'], ['puntos', '🏆 Mis puntos']
-  ].map(([id, title]) => `
-    <button type="button" class="tier-tab ${temariTab === id ? 'active' : ''}" data-temari-tab="${id}">${title}</button>`).join('');
-
-  const unitTabs = ['todos', ...temariUnits.map(unit => unit.id)].map(id => {
-    const label = id === 'todos' ? 'Todas las unidades' : `Unit ${temariUnits.find(unit => unit.id === id).number}: ${temariUnits.find(unit => unit.id === id).title}`;
-    return `<button type="button" class="tier-tab ${temariUnit === id ? 'active' : ''}" data-temari-unit="${id}">${escapeHTML(label)}</button>`;
-  }).join('');
-
-  let content = '';
-
-  if (temariTab === 'teoria') {
-    content = temariUnits.map(unit => `
-      <details class="temari-unit">
-        <summary><strong>Unit ${unit.number}: ${escapeHTML(unit.title)}</strong> <span class="tag">${escapeHTML(unit.reference)}</span></summary>
-        ${unit.topics.map(topic => `
-          <article class="temari-topic">
-            <h3>${escapeHTML(topic.name)}</h3>
-            <p>${escapeHTML(topic.explanation)}</p>
-            <div class="example-chips">
-              ${topic.examples.map(example => `<button class="word-chip" type="button" data-speak="${escapeHTML(example)}" title="${escapeHTML(translateText(example))}">${escapeHTML(example)}</button>`).join('')}
-            </div>
-            <div class="actions">
-              <button class="listen" type="button" data-speak-many="${escapeHTML(topic.examples.join('|'))}">🔊 Escuchar ejemplos</button>
-              <button class="secondary" type="button" data-temari-practice="${escapeHTML(topic.id)}">Practicar este punto</button>
-            </div>
-          </article>`).join('')}
-      </details>`).join('');
-  } else if (temariTab === 'practica') {
-    const question = temariQuiz?.questions[temariQuiz.index];
-    content = `
-      <div class="tier-tabs grammar-tabs" role="group" aria-label="Unidad">${unitTabs}</div>
-      <section class="card">
-        <h2>Práctica guiada</h2>
-        <p class="small muted">Cinco preguntas al azar. Cada acierto suma 1 punto y verás la explicación.</p>
-        <button class="primary" type="button" data-temari-start="1">Empezar 5 preguntas</button>
-      </section>
-      ${question ? `
-      <section class="card temari-question">
-        <p class="small muted">Pregunta ${temariQuiz.index + 1} de ${temariQuiz.questions.length}</p>
-        <h3>${escapeHTML(question.text)}</h3>
-        <div class="quiz-options">
-          ${question.options.map((option, index) => `
-            <button class="secondary ${temariQuiz.answered ? (index === question.answer ? 'correct' : index === temariQuiz.chosen ? 'wrong' : '') : ''}"
-                    type="button" data-temari-option="${index}">${escapeHTML(option)}</button>`).join('')}
-        </div>
-        ${temariQuiz.answered ? `
-          <div class="inline-feedback ${temariQuiz.chosen === question.answer ? 'good' : 'bad'}">
-            <strong>${temariQuiz.chosen === question.answer ? '¡Correcto! +1 punto' : 'No es correcto.'}</strong> ${escapeHTML(question.explanation)}
-          </div>
-          <button class="primary" type="button" data-temari-next="1">${temariQuiz.index + 1 < temariQuiz.questions.length ? 'Siguiente pregunta' : 'Ver resultado'}</button>` : ''}
-      </section>` : ''}`;
-  } else if (temariTab === 'banco') {
-    const questions = temariFilteredQuestions();
-    content = `
-      <div class="tier-tabs grammar-tabs" role="group" aria-label="Unidad">${unitTabs}</div>
-      <p class="small muted">${questions.length} ejercicios. Escribe tu respuesta pulsando una opción; verás la explicación y sumarás puntos si aciertas.</p>
-      <div class="temari-bank">
-        ${questions.map(question => `
-          <article class="temari-question" data-temari-question="${escapeHTML(question.id)}">
-            <p class="small muted">${escapeHTML(question.topicName)}</p>
-            <h3>${escapeHTML(question.text)}</h3>
-            <div class="quiz-options">
-              ${question.options.map((option, index) => `<button class="secondary" type="button" data-temari-bank-option="${index}">${escapeHTML(option)}</button>`).join('')}
-            </div>
-            <div id="bankfb-${escapeHTML(question.id)}" class="inline-feedback ${temariState.done[question.id] === true ? 'good' : temariState.done[question.id] === false ? 'bad' : ''}">
-              ${temariState.done[question.id] === true ? '✅ Ya respondido correctamente.' : temariState.done[question.id] === false ? '❌ Respondido incorrectamente. Puedes intentarlo otra vez.' : ''}
-            </div>
-          </article>`).join('')}
-      </div>`;
-  } else if (temariTab === 'listening') {
-    content = temariTopics.map(topic => `
-      <section class="card">
-        <h3>${escapeHTML(topic.name)}</h3>
-        <div class="example-chips">
-          ${topic.examples.map(example => `<button class="word-chip" type="button" data-speak="${escapeHTML(example)}" title="${escapeHTML(translateText(example))}">${escapeHTML(example)}</button>`).join('')}
-        </div>
-        <button class="listen" type="button" data-speak-many="${escapeHTML(topic.examples.join('|'))}">🔊 Escuchar todos</button>
-      </section>`).join('');
-  } else {
-    const done = Object.values(temariState.done).filter(Boolean).length;
-    content = `
-      <section class="card">
-        <h2>${temariLevel()}</h2>
-        <p>Tus puntos: <strong>${temariState.points}</strong></p>
-        <p class="small muted">Ejercicios acertados: ${done} de ${temariQuestions.length} · Nivel: ${temariLevel()}</p>
-        <progress max="${Math.max(80, temariState.points)}" value="${temariState.points}"></progress>
-        <button class="secondary" type="button" data-temari-reset="1">Reiniciar puntos</button>
-      </section>`;
-  }
-
-  app.innerHTML = `
-    <section class="tools-page temari-page">
-      <div class="lesson-header">
-        <div class="eyebrow">Temari BAT 1 · 6 unidades · ${temariQuestions.length} ejercicios</div>
-        <h1>Temari BAT 1: contenido de la foto</h1>
-        <p class="lead">Todos los puntos de la foto explicados, con ejemplos, escucha y práctica corregida. Misma estructura que tu web de tiempos verbales.</p>
-        <div class="lesson-meta"><span class="badge">⭐ ${temariState.points} puntos</span><span class="badge">🏆 ${temariLevel()}</span></div>
-      </div>
-      <div class="tier-tabs" role="group" aria-label="Secciones">${tabs}</div>
-      ${content}
-    </section>`;
-  setGlobalStatus(`Temari BAT 1 · ${temariTab} · ${temariState.points} puntos`);
-}
-
 function renderPhotos() {
   const tabs = photoCategories.map(category => `
     <button type="button" class="tier-tab ${photoFilter === category.id ? 'active' : ''}" data-photo-cat="${category.id}">${escapeHTML(category.title)}</button>`).join('');
@@ -1190,12 +1041,6 @@ function render() {
   else if (hash === 'preguntas') renderQuestions();
   else if (hash === 'palabras') renderWordImages();
   else if (hash === 'fotos') renderPhotos();
-  else if (hash === 'temari') renderTemari();
-  else if (hash.startsWith('temari-')) {
-    const tab = hash.slice(7);
-    if (['teoria', 'practica', 'banco', 'listening', 'puntos'].includes(tab)) temariTab = tab;
-    renderTemari();
-  }
   else renderLesson();
   renderNav();
   populateVoices();
@@ -1273,78 +1118,6 @@ function handleAppClick(event) {
   if (auxFilterButton) { auxFilter.aux = auxFilterButton.dataset.auxFilter; renderAuxiliaries(); return; }
   const pronounFilterButton = event.target.closest('[data-pronoun-filter]');
   if (pronounFilterButton) { auxFilter.pronoun = pronounFilterButton.dataset.pronounFilter; renderAuxiliaries(); return; }
-  const temariTabButton = event.target.closest('[data-temari-tab]');
-  if (temariTabButton) { temariTab = temariTabButton.dataset.temariTab; renderTemari(); return; }
-  const temariUnitButton = event.target.closest('[data-temari-unit]');
-  if (temariUnitButton) { temariUnit = temariUnitButton.dataset.temariUnit; temariQuiz = null; renderTemari(); return; }
-  const temariPractice = event.target.closest('[data-temari-practice]');
-  if (temariPractice) {
-    const topic = temariTopics.find(item => item.id === temariPractice.dataset.temariPractice);
-    if (topic) {
-      temariUnit = topic.unit;
-      temariTab = 'practica';
-      temariQuiz = { questions: shuffleList(temariQuestions.filter(item => item.topicId === topic.id)).slice(0, 5), index: 0, answered: false, chosen: null };
-      renderTemari();
-    }
-    return;
-  }
-  const temariStart = event.target.closest('[data-temari-start]');
-  if (temariStart) {
-    temariQuiz = { questions: shuffleList(temariFilteredQuestions()).slice(0, 5), index: 0, answered: false, chosen: null };
-    renderTemari();
-    return;
-  }
-  const temariOption = event.target.closest('[data-temari-option]');
-  if (temariOption && temariQuiz && !temariQuiz.answered) {
-    const question = temariQuiz.questions[temariQuiz.index];
-    temariQuiz.chosen = Number(temariOption.dataset.temariOption);
-    temariQuiz.answered = true;
-    const correct = temariQuiz.chosen === question.answer;
-    if (!(question.id in temariState.done)) {
-      temariState.done[question.id] = correct;
-      if (correct) temariState.points += 1;
-      saveTemariState();
-    }
-    renderTemari();
-    return;
-  }
-  const temariNext = event.target.closest('[data-temari-next]');
-  if (temariNext && temariQuiz) {
-    temariQuiz.index += 1;
-    if (temariQuiz.index >= temariQuiz.questions.length) {
-      setGlobalStatus(`Reto terminado · ${temariState.points} puntos`);
-      temariQuiz = null;
-    }
-    renderTemari();
-    return;
-  }
-  const bankOption = event.target.closest('[data-temari-bank-option]');
-  if (bankOption) {
-    const card = bankOption.closest('[data-temari-question]');
-    const id = card?.dataset.temariQuestion;
-    const question = temariQuestions.find(item => item.id === id);
-    if (question && card) {
-      const chosen = Number(bankOption.dataset.temariBankOption);
-      const correct = chosen === question.answer;
-      const first = !(id in temariState.done);
-      if (first) {
-        temariState.done[id] = correct;
-        if (correct) temariState.points += 1;
-        saveTemariState();
-      }
-      card.querySelectorAll('[data-temari-bank-option]').forEach((button, index) => {
-        button.classList.toggle('correct', index === question.answer);
-        button.classList.toggle('wrong', index === chosen && !correct);
-      });
-      setInlineFeedback(`bankfb-${id}`, correct ? 'good' : 'bad',
-        `<strong>${correct ? '¡Correcto!' : 'No es correcto.'}</strong> ${escapeHTML(question.explanation)}${first ? '' : ' Ya habías respondido antes.'}`);
-      setGlobalStatus(`Temari · ${temariState.points} puntos`);
-    }
-    return;
-  }
-  const temariReset = event.target.closest('[data-temari-reset]');
-  if (temariReset) { temariState = { points: 0, done: {} }; saveTemariState(); renderTemari(); return; }
-
   const photoCategoryButton = event.target.closest('[data-photo-cat]');
   if (photoCategoryButton) { photoFilter = photoCategoryButton.dataset.photoCat; renderPhotos(); return; }
   const wordKindButton = event.target.closest('[data-word-kind]');
@@ -1457,7 +1230,7 @@ document.addEventListener('click', event => {
   render();
 });
 document.getElementById('videosBtn').addEventListener('click', () => { location.hash = 'videos'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-['temariBtn', 'fotosBtn', 'imagenesBtn', 'bancoBtn', 'palabrasBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
+['fotosBtn', 'imagenesBtn', 'bancoBtn', 'palabrasBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
   document.getElementById(id).addEventListener('click', () => {
     location.hash = id.replace('Btn', '');
     app.focus();

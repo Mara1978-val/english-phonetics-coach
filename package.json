@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Aplicación web estática para aprender fonética inglesa, escuchar ejemplos y practicar pronunciación.",
   "scripts": {
-    "test": "node --check app.js && node --check curriculum.js && node --check phonemes.js && node --check pronunciationRules.js && node --check videoResources.js && node --check content/videoLab.js && node --check content/ruleImages.js && node --check content/exampleBank.js && node --check content/translations.js && node --check content/numbers.js && node --check content/auxiliaries.js && node --check content/questions.js && node --check content/wordImages.js && node --check content/photoCards.js && node --check content/temariBat1.js && node tests/validate.mjs",
+    "test": "node --check app.js && node --check curriculum.js && node --check phonemes.js && node --check pronunciationRules.js && node --check videoResources.js && node --check content/videoLab.js && node --check content/ruleImages.js && node --check content/exampleBank.js && node --check content/translations.js && node --check content/numbers.js && node --check content/auxiliaries.js && node --check content/questions.js && node --check content/wordImages.js && node --check content/photoCards.js && node tests/validate.mjs",
     "start": "python -m http.server 8000"
   },
   "keywords": ["english", "phonetics", "pronunciation", "IPA", "spanish"],

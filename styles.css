@@ -332,15 +332,6 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
 .photo-body { padding: .8rem 1rem 1rem; display: grid; gap: .45rem; align-content: start; }
 .photo-body p { margin: 0; }
 .exception-note { color: var(--orange); font-weight: 700; }
-.temari-unit { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; margin-bottom: .6rem; }
-.temari-unit summary { cursor: pointer; font-size: 1.05rem; }
-.temari-topic { border-top: 1px solid var(--line); padding: .8rem 0 .4rem; }
-.temari-topic h3, .temari-question h3 { margin: 0 0 .4rem; }
-.temari-question { margin-top: .8rem; }
-.temari-bank { display: grid; gap: .7rem; }
-.secondary.correct { border-color: var(--green); background: #eef8f2; color: var(--green); font-weight: 750; }
-.secondary.wrong { border-color: #b3261e; background: #fff0ee; color: #b3261e; font-weight: 750; }
-.temari-page progress { width: 100%; height: 14px; margin-top: .5rem; }
 .rule-image-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .rule-image-card img { width: 100%; height: auto; display: block; background: #f7fafc; }
 .rule-image-body { padding: .85rem 1rem 1rem; display: grid; gap: .5rem; }
