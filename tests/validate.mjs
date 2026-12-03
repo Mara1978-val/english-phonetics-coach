@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { photoCards, photoCategories } from '../content/photoCards.js';
 import { levels, lessons, lessonIds, tiers } from '../curriculum.js';
 import { phonemeList } from '../phonemes.js';
 import { pronunciationRules } from '../pronunciationRules.js';
@@ -163,6 +165,20 @@ for (const row of questionCombos) {
   check(row.ipa?.startsWith('/'), `Pregunta ${row.id}: IPA inválido.`);
 }
 
+check(photoCards.length >= 200, `Se esperaban al menos 200 fotos; hay ${photoCards.length}.`);
+check(photoCards.filter(card => card.excepcion).length >= 15, 'Faltan fotos con excepciones documentadas.');
+const photoIds = new Set();
+for (const card of photoCards) {
+  check(!photoIds.has(card.id), `Foto ${card.id}: id duplicado.`);
+  photoIds.add(card.id);
+  check(card.file?.endsWith('.webp'), `Foto ${card.id}: archivo inválido.`);
+  check(existsSync(new URL(`../images/phonics/${card.file}`, import.meta.url)), `Foto ${card.id}: falta el archivo.`);
+  check(photoCategories.some(category => category.id === card.categoria), `Foto ${card.id}: categoría inválida.`);
+  check(card.regla?.trim(), `Foto ${card.id}: falta la explicación.`);
+  check(Array.isArray(card.palabras), `Foto ${card.id}: faltan palabras.`);
+}
+check(photoIds.size === new Set(photoCards.map(card => card.file)).size, 'Fotos duplicadas por archivo.');
+
 check(wordImages.length >= 100, `Se esperaban al menos 100 láminas de palabras; hay ${wordImages.length}.`);
 check(wordImages.filter(card => card.kind === 'excepcion').length >= 10, 'Faltan láminas de excepciones.');
 assert.deepEqual(new Set(wordImages.map(card => card.id)).size, wordImages.length, 'wordImages contiene ids duplicados.');
@@ -178,4 +194,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas de reglas, ${wordImages.length} láminas de palabras, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas de reglas, ${wordImages.length} láminas de palabras, ${photoCards.length} fotos recoloradas, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);

@@ -19,13 +19,14 @@ Está pensada para hablantes de español y no necesita backend, base de datos ni
 - **11 lecciones nuevas creadas a partir de los vídeos**, con 71 prácticas de audio y corrección, y **11 reglas nuevas** derivadas de sus explicaciones.
 - **12 láminas visuales de reglas** generadas en SVG, con botón que pronuncia solo los ejemplos en inglés (nunca lee el IPA en voz alta).
 - **114 láminas de palabras** (19 de ellas excepciones): cada imagen muestra la palabra, su IPA, la regla que sigue o si es excepción, la frase y la traducción; con botones para oír la palabra y la frase.
+- **235 fotos de fonética recoloradas** desde la carpeta local `FOTOS FONETICA`: mismo contenido, colores cambiados y duplicados eliminados. Cada foto incluye explicación de su norma, excepción si la hay, clasificación por tipo y botones para escuchar sus palabras (1.739 palabras).
 - **Banco de ejemplos** con 103 ejemplos únicos, su IPA, una frase en contexto, excepciones y **traducción al pasar el ratón**.
 - **Mapa de sonidos con todos los ejemplos**: botón «Escuchar todos» por fonema y palabra suelta con traducción al hover.
 - **Números del 0 al 999**: lectura con IPA, «Decir y corregir» con micrófono y juego de «adivina qué número se dice».
 - **100 combinaciones de auxiliar + pronombre**: para qué se usa cada una, forma débil, ejemplo, escucha, corrección y «Pedir ejemplo» que comprueba tu frase.
 - **800 combinaciones de pregunta** (partícula interrogativa + auxiliar + pronombre), todas escuchables y con corrección.
 - Sin ejemplos repetidos: los pares idénticos del mapa y los ejemplos duplicados del banco se eliminan automáticamente.
-- Total actual: **70 lecciones, 390 prácticas, 46 sonidos, 53 reglas, 31 vídeos, 12 láminas de reglas, 114 láminas de palabras, 100 combinaciones de auxiliar y 800 preguntas**.
+- Total actual: **70 lecciones, 390 prácticas, 46 sonidos, 53 reglas, 31 vídeos, 12 láminas de reglas, 114 láminas de palabras, 235 fotos recoloradas, 100 combinaciones de auxiliar y 800 preguntas**.
 
 ## Cómo usarla
 
@@ -51,12 +52,13 @@ También puedes hacer doble clic en `index.html`, pero algunos navegadores bloqu
 
 ## Ruta de aprendizaje
 
-Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación**, **Vídeos recomendados**, **Reglas en imágenes**, **Banco de ejemplos**, **Palabras: reglas y excepciones**, **Números (0–999)**, **Auxiliares y pronombres** y **Preguntas: todas las uniones**. El filtro de nivel funciona igual en lecciones, vídeos y banco de ejemplos.
+Puedes filtrar la barra lateral con **Básico / Medio / Avanzado / Todo** y entrar también a **Reglas de pronunciación**, **Vídeos recomendados**, **Fotos de fonética (recoloreadas)**, **Reglas en imágenes**, **Banco de ejemplos**, **Palabras: reglas y excepciones**, **Números (0–999)**, **Auxiliares y pronombres** y **Preguntas: todas las uniones**. El filtro de nivel funciona igual en lecciones, vídeos y banco de ejemplos.
 
 En todas las secciones nuevas el botón de escucha **solo pronuncia inglés**: nunca lee las barras ni los símbolos IPA en voz alta. Para ver la traducción, pasa el ratón por el texto inglés (o enfócalo con el teclado).
 
 ### Herramientas nuevas
 
+- **Fotos de fonética (recoloreadas)**: 235 fotos de la carpeta local, con los colores cambiados y sin repetidas. Se clasifican en ortografía (30), vocales (102), consonantes (62), sílabas (20), palabras (10), gramática (8) y excepciones (3); 46 fichas documentan excepciones. Cada tarjeta explica la norma y permite escuchar cada palabra en inglés.
 - **Reglas en imágenes**: 12 láminas SVG propias, con regla, IPA y ejemplos. Pulsa «Escuchar ejemplos» para oírlos. Incluyen un enlace a la página oficial de Phonics with Fun en Facebook por si quieres ver las láminas originales (no se copian sus imágenes).
 - **Banco de ejemplos**: 103 ejemplos únicos (los duplicados se descartan), con IPA, frase en contexto, excepciones y glosa al hover.
 - **Palabras en imágenes**: 114 láminas (19 excepciones) con la palabra, su IPA, la regla aplicada o el aviso de excepción, la frase y la traducción. Filtros por nivel y por «regla / excepción»; botones para oír la palabra y la frase.
@@ -158,7 +160,9 @@ english-phonetics-coach/
 │   ├── numbers.js        # números 0–999 con IPA
 │   ├── auxiliaries.js    # 100 combinaciones auxiliar + pronombre
 │   ├── questions.js      # 800 combinaciones de pregunta
-│   └── wordImages.js     # 114 láminas SVG de palabras y excepciones
+│   ├── wordImages.js     # 114 láminas SVG de palabras y excepciones
+│   └── photoCards.js     # 235 fichas de fotos recoloradas
+├── images/phonics/       # 259 imágenes WebP recoloradas (6,6 MB)
 ├── tests/validate.mjs    # validación de contenidos
 └── .github/workflows/pages.yml
 ```

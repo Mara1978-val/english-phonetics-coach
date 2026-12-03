@@ -9,6 +9,7 @@ import { numberInfo, numberRanges, randomNumber } from './content/numbers.js';
 import { auxiliariesList, auxRows, pronouns } from './content/auxiliaries.js';
 import { questionParticles, questionCombos } from './content/questions.js';
 import { wordImages, wordImageDataURI } from './content/wordImages.js';
+import { photoCards, photoCategories } from './content/photoCards.js';
 
 const STORAGE_KEY = 'english-phonetics-coach-state-v1';
 const app = document.getElementById('main');
@@ -32,6 +33,7 @@ let numberQuiz = null;
 let auxFilter = { aux: 'todos', pronoun: 'todos' };
 let questionFilter = { particle: 'What', aux: 'todos' };
 let wordFilter = 'todos';
+let photoFilter = 'todos';
 
 function loadState() {
   const fallback = { completed: {}, scores: {}, accent: 'en-US', voiceURI: '', rate: 0.85, tier: 'todos' };
@@ -735,6 +737,40 @@ function renderQuestions() {
   setGlobalStatus(`Preguntas · ${rows.length} combinaciones`);
 }
 
+function renderPhotos() {
+  const tabs = photoCategories.map(category => `
+    <button type="button" class="tier-tab ${photoFilter === category.id ? 'active' : ''}" data-photo-cat="${category.id}">${escapeHTML(category.title)}</button>`).join('');
+  const cards = photoCards.filter(card => photoFilter === 'todos' || card.categoria === photoFilter);
+  const html = cards.map(card => {
+    const category = photoCategories.find(item => item.id === card.categoria);
+    return `
+      <article class="photo-card ${card.excepcion ? 'has-exception' : ''}">
+        <img src="images/phonics/${encodeURIComponent(card.file)}" alt="Foto de fonética: ${escapeHTML(card.regla)}" loading="lazy">
+        <div class="photo-body">
+          <span class="tag">${escapeHTML(category?.title || card.categoria)}</span>
+          <p>${escapeHTML(card.regla)}</p>
+          ${card.excepcion ? `<p class="exception-note">Excepción: ${escapeHTML(card.excepcion)}</p>` : ''}
+          <div class="example-chips">
+            ${card.palabras.map(word => `<button class="word-chip" type="button" data-speak="${escapeHTML(word)}" title="${escapeHTML(translateText(word))}">${escapeHTML(word)}</button>`).join('')}
+          </div>
+          <p class="small muted">Pulsa una palabra para oírla. Pasa el ratón para ver su traducción.</p>
+        </div>
+      </article>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="tools-page">
+      <div class="lesson-header">
+        <div class="eyebrow">Archivo visual · ${photoCards.length} fotos recoloradas</div>
+        <h1>Fotos de fonética: normas y excepciones</h1>
+        <p class="lead">Imágenes recoloradas a partir de la carpeta local, con duplicados eliminados. Cada foto explica su norma, se clasifica por tipo y permite escuchar sus palabras.</p>
+      </div>
+      <div class="tier-tabs grammar-tabs" role="group" aria-label="Clasificar por norma de fonética">${tabs}</div>
+      <p class="small muted">Mostrando ${cards.length} de ${photoCards.length} fotos. El audio pronuncia solo el inglés; nunca lee símbolos IPA.</p>
+      <div class="photo-grid">${html || '<p class="empty-search">No hay fotos de este tipo.</p>'}</div>
+    </section>`;
+  setGlobalStatus(`Fotos de fonética · ${cards.length}`);
+}
+
 function renderWordImages() {
   const kinds = [
     { id: 'todos', title: 'Todas' },
@@ -1005,6 +1041,7 @@ function render() {
   else if (hash === 'auxiliares') renderAuxiliaries();
   else if (hash === 'preguntas') renderQuestions();
   else if (hash === 'palabras') renderWordImages();
+  else if (hash === 'fotos') renderPhotos();
   else renderLesson();
   renderNav();
   populateVoices();
@@ -1082,6 +1119,8 @@ function handleAppClick(event) {
   if (auxFilterButton) { auxFilter.aux = auxFilterButton.dataset.auxFilter; renderAuxiliaries(); return; }
   const pronounFilterButton = event.target.closest('[data-pronoun-filter]');
   if (pronounFilterButton) { auxFilter.pronoun = pronounFilterButton.dataset.pronounFilter; renderAuxiliaries(); return; }
+  const photoCategoryButton = event.target.closest('[data-photo-cat]');
+  if (photoCategoryButton) { photoFilter = photoCategoryButton.dataset.photoCat; renderPhotos(); return; }
   const wordKindButton = event.target.closest('[data-word-kind]');
   if (wordKindButton) { wordFilter = wordKindButton.dataset.wordKind; renderWordImages(); return; }
   const particleButton = event.target.closest('[data-q-particle]');
@@ -1192,7 +1231,7 @@ document.addEventListener('click', event => {
   render();
 });
 document.getElementById('videosBtn').addEventListener('click', () => { location.hash = 'videos'; app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-['imagenesBtn', 'bancoBtn', 'palabrasBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
+['fotosBtn', 'imagenesBtn', 'bancoBtn', 'palabrasBtn', 'numerosBtn', 'auxiliaresBtn', 'preguntasBtn'].forEach(id => {
   document.getElementById(id).addEventListener('click', () => {
     location.hash = id.replace('Btn', '');
     app.focus();

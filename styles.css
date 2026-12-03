@@ -325,6 +325,13 @@ code { background: #edf1f3; border-radius: 5px; padding: .1rem .3rem; }
 .source-link a.primary { display: inline-block; text-decoration: none; }
 .word-image-card.is-exception { border-top: 4px solid var(--orange); }
 .word-image-card h3 { font-size: 1.05rem; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.photo-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.photo-card.has-exception { border-top: 4px solid var(--orange); }
+.photo-card img { width: 100%; height: 220px; object-fit: contain; display: block; background: white; }
+.photo-body { padding: .8rem 1rem 1rem; display: grid; gap: .45rem; align-content: start; }
+.photo-body p { margin: 0; }
+.exception-note { color: var(--orange); font-weight: 700; }
 .rule-image-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .rule-image-card img { width: 100%; height: auto; display: block; background: #f7fafc; }
 .rule-image-body { padding: .85rem 1rem 1rem; display: grid; gap: .5rem; }
