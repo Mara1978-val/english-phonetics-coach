@@ -12,6 +12,7 @@ import { numberInfo, numberRanges } from '../content/numbers.js';
 import { auxRows, auxiliariesList, pronouns } from '../content/auxiliaries.js';
 import { questionParticles, questionCombos } from '../content/questions.js';
 import { wordImages, wordImageDataURI } from '../content/wordImages.js';
+import { temariUnits, temariTopics, temariQuestions } from '../content/temariBat1.js';
 
 const errors = [];
 function check(condition, message) {
@@ -165,6 +166,21 @@ for (const row of questionCombos) {
   check(row.ipa?.startsWith('/'), `Pregunta ${row.id}: IPA inválido.`);
 }
 
+check(temariUnits.length === 6, `El Temari BAT 1 debe tener 6 unidades; hay ${temariUnits.length}.`);
+check(temariTopics.length >= 20, `Se esperaban al menos 20 puntos del Temari; hay ${temariTopics.length}.`);
+check(temariQuestions.length >= 50, `Se esperaban al menos 50 ejercicios del Temari; hay ${temariQuestions.length}.`);
+assert.deepEqual(new Set(temariTopics.map(topic => topic.id)).size, temariTopics.length, 'temariTopics tiene ids duplicados.');
+assert.deepEqual(new Set(temariQuestions.map(question => question.id)).size, temariQuestions.length, 'temariQuestions tiene ids duplicados.');
+for (const topic of temariTopics) {
+  check(topic.explanation?.trim(), `Tema ${topic.id}: falta explicación.`);
+  check(Array.isArray(topic.examples) && topic.examples.length >= 3, `Tema ${topic.id}: faltan ejemplos.`);
+}
+for (const question of temariQuestions) {
+  check(Array.isArray(question.options) && question.options.length === 4, `Ejercicio ${question.id}: necesita 4 opciones.`);
+  check(Number.isInteger(question.answer) && question.answer >= 0 && question.answer < 4, `Ejercicio ${question.id}: respuesta inválida.`);
+  check(question.explanation?.trim(), `Ejercicio ${question.id}: falta explicación.`);
+}
+
 check(photoCards.length >= 200, `Se esperaban al menos 200 fotos; hay ${photoCards.length}.`);
 check(photoCards.filter(card => card.excepcion).length >= 15, 'Faltan fotos con excepciones documentadas.');
 const photoIds = new Set();
@@ -194,4 +210,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas de reglas, ${wordImages.length} láminas de palabras, ${photoCards.length} fotos recoloradas, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);
+console.log(`Validación correcta: ${levels.length} niveles, ${lessons.length} lecciones, ${practiceCount} prácticas, ${phonemeList.length} sonidos, ${pronunciationRules.length} reglas, ${videos.length} vídeos, ${ruleImages.length} láminas de reglas, ${wordImages.length} láminas de palabras, ${photoCards.length} fotos recoloradas, ${temariTopics.length} puntos del Temari, ${temariQuestions.length} ejercicios, ${auxRows.length} combinaciones de auxiliar, ${questionCombos.length} preguntas.`);
